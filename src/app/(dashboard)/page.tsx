@@ -4,6 +4,7 @@ import { AarConversionChart } from "@/components/aar/AarConversionChart";
 import { AarReachChart } from "@/components/aar/AarReachChart";
 import { WeeklyReportPanel } from "@/components/reports/WeeklyReportPanel";
 import { StaleLeadsAlert } from "@/components/crm/StaleLeadsAlert";
+import { SupabaseStatusBanner } from "@/components/layout/SupabaseStatusBanner";
 import {
   getDashboardStats,
   getLeads,
@@ -18,7 +19,6 @@ import {
   TrendingUp,
   FileText,
   ArrowRight,
-  AlertCircle,
   QrCode,
 } from "lucide-react";
 
@@ -52,18 +52,7 @@ export default async function DashboardPage() {
         </p>
       </header>
 
-      {stats.usingMockData && (
-        <div className="flex items-center gap-3 rounded-lg border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-          <AlertCircle className="h-4 w-4 shrink-0 text-brand-600" />
-          <p>
-            目前使用本地資料庫（`.data/store.json`）。設定{" "}
-            <code className="rounded bg-brand-100 px-1.5 py-0.5 text-xs text-brand-800">
-              .env.local
-            </code>{" "}
-            可切換至 Supabase。
-          </p>
-        </div>
-      )}
+      <SupabaseStatusBanner />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard

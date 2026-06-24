@@ -11,6 +11,29 @@ CrewPlay 內部行銷營運輔助系統 (MVP)，協助 FB/IG 社群行銷、轉�
 | **M3** | 線下 QR Code 追蹤 + UTM 參數 + PNG 下載 | ✅ |
 | **Auth** | Supabase Email 登入（設定 Supabase 後自動啟用） | ✅ |
 
+## Supabase 連線後必做
+
+1. **執行 migrations**（Supabase Dashboard → SQL Editor，依序貼上執行）：
+   - `001_module1_crm_aar.sql`
+   - `002_module2_demo.sql`
+   - `003_module3_qr.sql`
+   - `004_demo_sport_auth.sql`
+   - `005_app_settings.sql` ← 提醒門檻、週報推送紀錄持久化
+
+2. **建立管理員**：Authentication → Users → Add user
+
+3. **設定 Auth URL**：Authentication → URL Configuration
+   - Site URL：你的 Netlify 網域（例如 `https://crewplay-martech.netlify.app`）
+   - Redirect URLs：同上 + `http://localhost:3000/**`（本機開發）
+
+4. **環境變數**（Netlify 或 `.env.local`）：
+   ```
+   NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+   ```
+
+5. 首頁會顯示 **Supabase 已連線** 綠色提示即代表成功。
+
 ## 快速開始
 
 ```bash

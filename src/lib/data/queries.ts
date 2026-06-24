@@ -1,4 +1,5 @@
 import { isSupabaseConfigured } from "@/lib/supabase/client";
+import { checkSupabaseHealth } from "@/lib/supabase/health";
 import { createClient } from "@/lib/supabase/server";
 import {
   getLocalLeadsWithTags,
@@ -286,6 +287,7 @@ export async function getDashboardStats() {
   const conversionRate =
     leads.length > 0 ? Math.round((converted / leads.length) * 100) : 0;
   const qrScans7d = getTotalScansInPeriod(scans, 7);
+  const health = await checkSupabaseHealth();
 
   return {
     totalLeads: leads.length,
@@ -295,6 +297,7 @@ export async function getDashboardStats() {
     totalPosts: posts.length,
     totalLeadsFromPosts,
     qrScans7d,
-    usingMockData: !isSupabaseConfigured(),
+    usingMockData: !health.connected,
+    supabaseConnected: health.connected,
   };
 }
