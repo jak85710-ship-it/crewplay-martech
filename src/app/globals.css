@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  --background: #f4f8fb;
+  --foreground: #0f2744;
+  --card: #ffffff;
+  --card-border: #d6eef9;
+  --muted: #64748b;
+
+  --brand-50: #eef7fc;
+  --brand-100: #d6eef9;
+  --brand-200: #b3dff5;
+  --brand-300: #7ecbf0;
+  --brand-400: #38bdf8;
+  --brand-500: #00aeef;
+  --brand-600: #0284c7;
+  --brand-700: #0369a1;
+  --brand-800: #1e4976;
+  --brand-900: #163356;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-border: var(--card-border);
+  --color-muted: var(--muted);
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-200) transparent;
+}
+
+@layer components {
+  .brand-hero {
+    background: linear-gradient(
+      135deg,
+      var(--brand-900) 0%,
+      var(--brand-800) 45%,
+      var(--brand-500) 100%
+    );
+  }
+
+  .brand-sidebar {
+    background: linear-gradient(
+      180deg,
+      var(--brand-900) 0%,
+      #122a47 100%
+    );
+  }
+}

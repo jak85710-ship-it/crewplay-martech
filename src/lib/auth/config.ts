@@ -1,0 +1,19 @@
+export function isSupabaseConfigured(): boolean {
+  return Boolean(
+    process.env.NEXT_PUBLIC_SUPABASE_URL &&
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  );
+}
+
+/** Auth is enforced only when Supabase is connected */
+export function isAuthRequired(): boolean {
+  return isSupabaseConfigured();
+}
+
+export function isPublicPath(pathname: string): boolean {
+  if (pathname === "/login") return true;
+  if (pathname.startsWith("/api/qr/")) return true;
+  if (pathname.startsWith("/api/cron/")) return true;
+  if (/^\/demo\/[^/]+$/.test(pathname)) return true;
+  return false;
+}

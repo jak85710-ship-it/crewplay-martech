@@ -1,0 +1,169 @@
+# CrewPlay MarTech Ops
+
+CrewPlay 內部行銷營運輔助系統 (MVP)，協助 FB/IG 社群行銷、轉換追蹤與業務開發。
+
+## 模組
+
+| 模組 | 功能 | 狀態 |
+|------|------|------|
+| **M1** | AAR 社群行銷 & CRM 看板（CRUD + 拖曳 Kanban + AAR 關聯） | ✅ |
+| **M2** | B2B Demo 沙盒 + ROI 計算機（依運動類型動態資料） | ✅ |
+| **M3** | 線下 QR Code 追蹤 + UTM 參數 + PNG 下載 | ✅ |
+| **Auth** | Supabase Email 登入（設定 Supabase 後自動啟用） | ✅ |
+
+## 快速開始
+
+```bash
+npm install
+cp .env.local.example .env.local   # 可選
+npm run dev
+```
+
+未設定 Supabase 時：本地模式，資料存於 `.data/store.json`，無需登入。
+
+設定 Supabase 後：內部後台需登入；公開 Demo 頁與 QR 追蹤 API 仍可直接存取。
+
+## Supabase 設定
+
+1. 建立 Supabase 專案
+2. 依序執行 migrations（001 → 004）
+3. Authentication → Users 建立管理員帳號
+4. 填入 `.env.local`
+
+## 路由
+
+| 路徑 | 說明 | 需登入 |
+|------|------|--------|
+| `/login` | 登入頁 | — |
+| `/` | 總覽 | ✅（有 Supabase 時） |
+| `/crm` | 名單漏斗 | ✅ |
+| `/aar` | AAR 貼文 | ✅ |
+| `/demo` | Demo 管理 | ✅ |
+| `/demo/[slug]` | 公開 Demo（依運動類型） | — |
+| `/qr` | QR 管理 + 掃描趨勢圖 | ✅ |
+| `/api/qr/[code]` | 掃描追蹤 + UTM | — |
+
+## 資料匯出
+
+- `/crm` → **匯出 CSV**：名單、標籤、階段、AAR 關聯（Excel UTF-8 相容）
+- `/aar` → **匯出 CSV**：貼文成效紀錄
+
+## CRM 篩選
+
+`/crm` 支援：
+- **標籤分眾** — 點擊標籤篩選，再點取消
+- **Pipeline 階段** — 快速篩選漏斗階段
+- **搜尋** — 姓名、聯絡方式、備註
+- 匯出 CSV 會依**目前篩選結果**匯出
+
+## AAR 轉換對比
+
+`/aar` 與首頁提供 **AAR 紀錄 vs CRM 關聯名單** 對比圖。
+
+## AAR 觸及率趨勢
+
+`/aar` 提供依發布日期的觸及率柱狀圖（目標 vs 實際），首頁顯示精簡版。
+
+## 每週營運摘要
+
+首頁提供 **一鍵複製週報**（CRM / AAR / QR 數據 + 待追蹤名單），可直接貼到 LINE、Email 或 Notion。
+
+設定 `LINE_NOTIFY_TOKEN` 後，可 **一鍵推送週報至 LINE Notify** 群組。
+
+## 名單停留提醒
+
+超過以下天數未推進階段會標示 ⚠️（可在 `/crm` → **提醒門檻** 自訂）：
+
+- 初步接觸：3 天（預設）
+- 痛點溝通：7 天
+- 開通試用：14 天
+
+也可透過環境變數覆寫：`STALE_THRESHOLD_INITIAL_CONTACT` 等。
+
+首頁與 `/crm` 顯示待追蹤名單；Kanban 卡片會以琥珀色邊框標示。
+
+## 標籤管理
+
+`/crm` → **管理標籤**：新增、編輯名稱/顏色、刪除標籤（會自動從名單移除該標籤）。
+
+## QR 掃描趨勢
+
+`/qr` 頁面提供 7 / 14 / 30 天柱狀趨勢圖，可依場館篩選，並顯示場館掃描分佈。
+
+## Demo 運動類型
+
+建立 Demo 時可選：羽球、桌球、籃球、其他。公開 Demo 頁會展示對應的排程、收費與 ROI 預設值。
+
+## QR UTM 參數
+
+- `utm_source=offline_qr`
+- `utm_medium=venue_standee`
+- `utm_campaign=b2b2c_launch`
+- `utm_content={場館名稱}`
+- `ref={qr_code}`
+
+## 品牌視覺
+
+主色對齊 CrewPlay 官方 logo：
+
+- 深藍 `#163356` · 天藍 `#00aeef`
+- Logo：`public/brand/logo.png`
+
+## 部署到 Netlify
+
+### 方式 A：Netlify CLI（最快）
+
+```bash
+cd crewplay-martech
+npm install
+npm run build
+
+# 首次需登入
+npx netlify-cli login
+npx netlify-cli init          # 建立新站點並連結
+npx netlify-cli deploy --prod --build
+```
+
+### 方式 B：Git 連動（建議長期使用）
+
+1. 將專案 push 至 GitHub / GitLab / Bitbucket
+2. 登入 [Netlify](https://app.netlify.com) → **Add new site** → **Import an existing project**
+3. 選擇 repo，Build settings 會自動讀取 `netlify.toml`：
+   - Build command: `npm run build`
+   - Plugin: `@netlify/plugin-nextjs`
+4. **Site settings → Environment variables** 填入：
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `NEXT_PUBLIC_CREWPLAY_SITE_URL`
+   - `NEXT_PUBLIC_LINE_OA_URL`
+   - `LINE_NOTIFY_TOKEN`（選填，週報推送）
+5. Deploy 完成後，在 Supabase 執行 migrations（001 → 004）
+6. Supabase → Authentication → URL Configuration → 加入 Netlify 網域（`https://你的站名.netlify.app`）
+
+**重要：** Netlify 為 serverless 環境，**必須使用 Supabase** 才能持久化 CRM / AAR / QR 資料。本地 `.data/store.json` 在 Netlify 上無法保留。
+
+## LINE Notify 設定
+
+1. 前往 [LINE Notify](https://notify-bot.line.me/) 登入
+2. 產生 Token，選擇要接收週報的群組或個人
+3. 填入 `.env.local` 或 Netlify **Environment variables** → `LINE_NOTIFY_TOKEN`
+4. 首頁「每週營運摘要」→ **推送 LINE**
+
+## 定時自動週報（Netlify Scheduled Function）
+
+`netlify/functions/weekly-report.mts` 已設定：
+
+| 項目 | 值 |
+|------|-----|
+| 函式 | `weekly-report` |
+| 排程 | 每週一 09:00（台灣時間） |
+
+**必要環境變數：** `LINE_NOTIFY_TOKEN`
+
+也可手動觸發 API（需 `CRON_SECRET`）：
+
+```bash
+curl -H "Authorization: Bearer 你的CRON_SECRET" https://你的網域/api/cron/weekly-report
+```
+
+成功後，首頁「每週營運摘要」會顯示 **上次成功推送** 時間與來源（手動 / 定時任務）。
