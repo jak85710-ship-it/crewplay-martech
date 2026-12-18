@@ -8,6 +8,7 @@ import {
   FileText,
   Presentation,
   QrCode,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AuthStatus } from "@/components/auth/AuthStatus";
@@ -43,6 +44,12 @@ const NAV_ITEMS = [
     label: "QR 追蹤",
     icon: QrCode,
     module: 3,
+  },
+  {
+    href: "/acquisition",
+    label: "AI 獲客",
+    icon: Sparkles,
+    module: null,
   },
 ];
 
