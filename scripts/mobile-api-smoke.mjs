@@ -142,6 +142,26 @@ check("join：缺少聯絡方式回 400", badJoin.status === 400);
 const join = await post("/sessions/s1/join", { contact: "LINE: app_smoke", deviceId: "smoke-device", note: "自動化測試" }, token);
 check("join：報名成功並建立 CRM 名單", join.status === 200 && join.data.registration.status === "confirmed" && join.data.registration.id, JSON.stringify(join.data));
 
+// ── 刪除帳號與公開的法律頁面 ──
+const del = (token, body) =>
+  req("/auth/me", { method: "DELETE", headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: JSON.stringify(body ?? {}) });
+const delEmail = `delete-${Date.now()}@example.com`;
+const delReg = await post("/auth/register", { email: delEmail, password, name: "待刪除" });
+check("delete：未登入回 401", (await req("/auth/me", { method: "DELETE" })).status === 401);
+check("delete：沒帶密碼回 403，帳號還在", (await del(delReg.data.token)).status === 403 && (await me(delReg.data.token)).status === 200);
+check("delete：密碼錯誤回 403", (await del(delReg.data.token, { password: "wrong-password" })).status === 403);
+check("delete：密碼正確刪除帳號", (await del(delReg.data.token, { password })).status === 200);
+check("delete：刪除後舊 token 與密碼都不能用", (await me(delReg.data.token)).status === 401 && (await post("/auth/login", { email: delEmail, password })).status === 401);
+if (meta.data.lineLogin === "mock") {
+  const lineDelId = Math.random().toString(36).slice(2, 10);
+  const lt = (await post("/auth/line/exchange", { ticket: (await lineCallback((await startLine()).state, `mock.${lineDelId}.x`)).params.get("ticket"), verifier })).data.token;
+  check("delete：LINE 專屬帳號不需密碼即可刪除", (await del(lt)).status === 200 && (await me(lt)).status === 401);
+}
+for (const path of ["/privacy", "/terms", "/account-deletion"]) {
+  const page = await fetch(`${base}${path}`, { redirect: "manual" });
+  check(`法律頁面可公開讀取：${path}`, page.status === 200 && (await page.text()).includes("CrewPlay"));
+}
+
 const assistant = await post("/assistant", { text: "我住板橋，週三晚上想找中階羽球局，預算 200 元以內" });
 check("assistant：回傳推薦球局", assistant.status === 200 && assistant.data.recommendations[0]?.id === "s1" && assistant.data.reply.length > 0, JSON.stringify(assistant.data).slice(0, 300));
 

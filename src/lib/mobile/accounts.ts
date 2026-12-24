@@ -22,6 +22,7 @@ interface AccountStore {
   findByEmail(email: string): Promise<AppUser | null>;
   findByLineId(lineUserId: string): Promise<AppUser | null>;
   findById(id: string): Promise<AppUser | null>;
+  deleteById(id: string): Promise<void>;
   create(user: NewAppUser): Promise<AppUser>;
   setProfile(id: string, profile: Record<string, unknown>): Promise<void>;
   attachLine(id: string, lineUserId: string): Promise<void>;
@@ -72,6 +73,10 @@ function supabaseStore(url: string, serviceKey: string): AccountStore {
       const { data, error } = await table().select("*").eq("id", id).maybeSingle();
       if (error) throw new Error(error.message);
       return data ? fromRow(data as Row) : null;
+    },
+    async deleteById(id) {
+      const { error } = await table().delete().eq("id", id);
+      if (error) throw new Error(error.message);
     },
     async create(user) {
       const { data, error } = await table()
@@ -125,6 +130,9 @@ const localStore: AccountStore = {
   },
   async findById(id) {
     return (await readFile()).find((u) => u.id === id) ?? null;
+  },
+  async deleteById(id) {
+    await writeFile((await readFile()).filter((u) => u.id !== id));
   },
   async create(user) {
     const users = await readFile();

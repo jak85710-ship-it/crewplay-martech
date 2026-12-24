@@ -7,18 +7,22 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
-      "bundleIdentifier": "tw.crewplay.app"
+      "supportsTablet": false,
+      "bundleIdentifier": "tw.crewplay.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "tw.crewplay.app"
+      "package": "tw.crewplay.app",
+      "versionCode": 1
     },
     "web": {
       "bundler": "metro",
@@ -26,12 +30,21 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200
+        }
+      ]
     ],
     "scheme": "crewplay",
     "experiments": {
       "typedRoutes": true
     },
-    "extra": {}
+    "extra": {},
+    "description": "CrewPlay 讓你快速找到附近的羽球、桌球、籃球與匹克球球局，並直接線上預約。"
   }
 }

@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, legalUrl } from "@/lib/api";
 import { startLineLogin } from "@/lib/line-login";
 import { colors, radius, space } from "@/lib/theme";
 import { useAppState } from "@/state/app-state";
@@ -136,7 +136,14 @@ export default function Auth() {
             style={{ marginTop: space.lg }}
           />
           <Text style={styles.hint}>
-            {register ? "註冊即表示同意我們使用你的偏好為你推薦球局。" : "還沒有帳號？切換到「註冊新帳號」只要一分鐘。"}
+            {register ? "註冊即表示同意" : "繼續即表示同意"}
+            <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/terms"))}>
+              《服務條款》
+            </Text>
+            與
+            <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/privacy"))}>
+              《隱私權政策》
+            </Text>
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -168,5 +175,6 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { color: colors.muted, fontSize: 12 },
   error: { color: colors.danger, marginTop: space.md },
+  link: { color: colors.navy2, textDecorationLine: "underline" },
   hint: { textAlign: "center", color: colors.muted, fontSize: 12, marginTop: space.md },
 });

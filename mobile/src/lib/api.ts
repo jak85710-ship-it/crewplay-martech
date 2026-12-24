@@ -39,6 +39,8 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 export const photoUrl = (path: string) => `${baseUrl}${path}`;
 
+export const legalUrl = (path: "/privacy" | "/terms" | "/account-deletion") => `${baseUrl}${path}`;
+
 export function getApiBaseUrl() {
   return baseUrl;
 }
@@ -121,6 +123,9 @@ export const api = {
 
   saveProfile: (profile: UserProfile) =>
     request<{ profile: UserProfile }>("/auth/me", { method: "PUT", body: JSON.stringify({ profile }) }),
+
+  deleteAccount: (password?: string) =>
+    request<{ deleted: true }>("/auth/me", { method: "DELETE", body: JSON.stringify({ password }) }),
 
   join: (
     id: string,

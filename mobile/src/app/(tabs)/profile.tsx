@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Card, SectionTitle, Tag } from "@/components/ui";
-import { api, getApiBaseUrl } from "@/lib/api";
+import { api, getApiBaseUrl, legalUrl } from "@/lib/api";
 import { startLineLogin } from "@/lib/line-login";
 import { levelLabel } from "@/lib/options";
 import { colors, radius, space } from "@/lib/theme";
@@ -19,6 +19,23 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState("");
   const [loginMsg, setLoginMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [loginBusy, setLoginBusy] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState("");
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
+  const deleteAccount = async () => {
+    setDeleteError(null);
+    setDeleteBusy(true);
+    try {
+      await api.deleteAccount(account?.hasPassword ? deletePassword : undefined);
+      reset();
+      router.replace("/auth");
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "刪除失敗，請稍後再試");
+      setDeleteBusy(false);
+    }
+  };
 
   const linkLine = async () => {
     setLoginMsg(null);
@@ -194,6 +211,57 @@ export default function Profile() {
           router.replace("/auth");
         }}
       />
+
+      <View>
+        <SectionTitle>帳號與隱私</SectionTitle>
+        <Card style={{ gap: space.sm }}>
+          <View style={styles.legalRow}>
+            <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/privacy"))}>
+              隱私權政策
+            </Text>
+            <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/terms"))}>
+              服務條款
+            </Text>
+          </View>
+          {confirmingDelete ? (
+            <>
+              <Text style={styles.warn}>刪除後，你的帳號、登入方式與偏好會立即移除，且無法復原。</Text>
+              {account?.hasPassword && (
+                <TextInput
+                  value={deletePassword}
+                  onChangeText={setDeletePassword}
+                  placeholder="輸入密碼確認"
+                  secureTextEntry
+                  autoCapitalize="none"
+                  style={styles.input}
+                  maxLength={72}
+                  accessibilityLabel="確認密碼"
+                />
+              )}
+              {deleteError && <Text style={{ color: colors.danger, fontSize: 13 }}>{deleteError}</Text>}
+              <Button
+                label="確認刪除"
+                variant="danger"
+                onPress={() => void deleteAccount()}
+                loading={deleteBusy}
+                disabled={account?.hasPassword ? deletePassword.length === 0 : false}
+              />
+              <Button
+                label="取消"
+                variant="secondary"
+                onPress={() => {
+                  setConfirmingDelete(false);
+                  setDeletePassword("");
+                  setDeleteError(null);
+                }}
+              />
+            </>
+          ) : (
+            <Button label="刪除帳號" variant="secondary" onPress={() => setConfirmingDelete(true)} />
+          )}
+        </Card>
+      </View>
+
       <Text style={styles.version}>CrewPlay App 1.0.0</Text>
     </ScrollView>
   );
@@ -216,5 +284,8 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.text,
   },
+  link: { color: colors.navy2, textDecorationLine: "underline", fontSize: 14, fontWeight: "600" },
+  legalRow: { flexDirection: "row", gap: space.lg },
+  warn: { fontSize: 13, color: colors.text, lineHeight: 19 },
   version: { textAlign: "center", color: colors.muted, fontSize: 12 },
 });
