@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import type {
   AssistantReply,
   Meta,
@@ -5,8 +6,16 @@ import type {
   UserProfile,
 } from "@/lib/types";
 
-export const DEFAULT_API_URL =
-  process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+function resolveDefaultApiUrl(): string {
+  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL;
+  // When the web build is hosted by the Next.js site (/app), call the same origin.
+  if (Platform.OS === "web" && typeof window !== "undefined" && window.location.origin.startsWith("http")) {
+    return window.location.origin;
+  }
+  return "http://localhost:3000";
+}
+
+export const DEFAULT_API_URL = resolveDefaultApiUrl();
 
 let baseUrl = DEFAULT_API_URL;
 

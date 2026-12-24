@@ -50,6 +50,14 @@ npx expo start
 - **Android 模擬器：** 伺服器位址用 `http://10.0.2.2:3000`。
 - **iOS 模擬器：** 用 `http://localhost:3000`。
 
+## 與網頁版整合成同一個網址（驗證版）
+
+在專案根目錄執行 `npm run build:app`，會把 App 的網頁版輸出到 `public/app`，之後網頁版的 `/app` 就是這個 App，並自動使用同一個網域的 API（不需要設定伺服器位址）。
+
+- 本機：`npm run dev` 後開啟 http://localhost:3000/app
+- Netlify：Pull Request 的部署預覽（deploy preview）會自動執行 `npm run build:preview`，所以預覽網址加上 `/app` 就能看到。正式站的建置不受影響。
+- 若 App 打包失敗，只會略過 `/app`，網頁版仍會正常部署。
+
 ## 驗證
 
 ```bash

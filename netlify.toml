@@ -6,3 +6,10 @@
 
 [build.environment]
   NODE_VERSION = "20"
+
+# Deploy previews also bundle the mobile app web build at /app (needs Node 22 for Expo SDK 58).
+[context.deploy-preview]
+  command = "npm run build:preview"
+
+[context.deploy-preview.environment]
+  NODE_VERSION = "22"

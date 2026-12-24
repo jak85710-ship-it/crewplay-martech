@@ -15,6 +15,7 @@ export function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/api/qr/")) return true;
   if (pathname.startsWith("/api/cron/")) return true;
   if (pathname.startsWith("/api/mobile/")) return true;
+  if (pathname === "/app" || pathname.startsWith("/app/")) return true;
   if (/^\/demo\/[^/]+$/.test(pathname)) return true;
   return false;
 }
