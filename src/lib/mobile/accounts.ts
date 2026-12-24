@@ -8,6 +8,7 @@ export interface AppUser {
   passwordHash: string | null;
   lineUserId: string | null;
   appleUserId: string | null;
+  appleRefreshToken: string | null;
   name: string;
   profile: Record<string, unknown> | null;
   createdAt: string;
@@ -28,6 +29,7 @@ interface AccountStore {
   deleteById(id: string): Promise<void>;
   create(user: NewAppUser): Promise<AppUser>;
   setProfile(id: string, profile: Record<string, unknown>): Promise<void>;
+  setAppleRefreshToken(id: string, token: string): Promise<void>;
   attachLine(id: string, lineUserId: string): Promise<void>;
   attachEmail(id: string, email: string, passwordHash: string): Promise<void>;
 }
@@ -38,6 +40,7 @@ interface Row {
   password_hash: string | null;
   line_user_id: string | null;
   apple_user_id: string | null;
+  apple_refresh_token: string | null;
   name: string;
   profile: Record<string, unknown> | null;
   created_at: string;
@@ -49,6 +52,7 @@ const fromRow = (r: Row): AppUser => ({
   passwordHash: r.password_hash,
   lineUserId: r.line_user_id,
   appleUserId: r.apple_user_id,
+  appleRefreshToken: r.apple_refresh_token,
   name: r.name,
   profile: r.profile,
   createdAt: r.created_at,
@@ -107,6 +111,10 @@ function supabaseStore(url: string, serviceKey: string): AccountStore {
       const { error } = await table().update({ profile }).eq("id", id);
       if (error) throw new Error(error.message);
     },
+    async setAppleRefreshToken(id, token) {
+      const { error } = await table().update({ apple_refresh_token: token }).eq("id", id);
+      if (error) throw new Error(error.message);
+    },
     async attachLine(id, lineUserId) {
       const { error } = await table().update({ line_user_id: lineUserId }).eq("id", id);
       if (error) throw mapUniqueViolation(error);
@@ -160,6 +168,7 @@ const localStore: AccountStore = {
       passwordHash: user.passwordHash ?? null,
       lineUserId: user.lineUserId ?? null,
       appleUserId: user.appleUserId ?? null,
+      appleRefreshToken: null,
       id: crypto.randomUUID(),
       profile: null,
       createdAt: new Date().toISOString(),
@@ -170,6 +179,10 @@ const localStore: AccountStore = {
   async setProfile(id, profile) {
     const users = await readFile();
     await writeFile(users.map((u) => (u.id === id ? { ...u, profile } : u)));
+  },
+  async setAppleRefreshToken(id, token) {
+    const users = await readFile();
+    await writeFile(users.map((u) => (u.id === id ? { ...u, appleRefreshToken: token } : u)));
   },
   async attachLine(id, lineUserId) {
     const users = await readFile();

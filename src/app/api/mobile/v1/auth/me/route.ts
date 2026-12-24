@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { getAccountStore } from "@/lib/mobile/accounts";
+import { revokeAppleRefreshToken } from "@/lib/mobile/apple-login";
 import {
   AuthNotConfiguredError,
   getAuthUser,
@@ -58,6 +59,14 @@ export async function DELETE(request: NextRequest) {
     const password = typeof body?.password === "string" ? body.password : "";
     if (!password || !(await verifyPassword(password, user.passwordHash))) {
       return mobileError("密碼不正確", 403);
+    }
+  }
+
+  if (user.appleRefreshToken) {
+    try {
+      await revokeAppleRefreshToken(user.appleRefreshToken);
+    } catch (err) {
+      console.error("apple token revoke failed", err);
     }
   }
 

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { AppleAlreadyLinkedError, getAccountStore } from "@/lib/mobile/accounts";
-import { AppleTokenError, verifyAppleIdentityToken } from "@/lib/mobile/apple-login";
+import { AppleTokenError, appleKeyConfig, exchangeAppleAuthorizationCode, verifyAppleIdentityToken } from "@/lib/mobile/apple-login";
 import { AuthNotConfiguredError, issueToken, publicAccount } from "@/lib/mobile/auth";
 import { mobileError, mobileJson, mobileOptions, rateLimited } from "@/lib/mobile/http";
 
@@ -45,6 +45,16 @@ export async function POST(request: NextRequest) {
       }
     }
     if (!user) return mobileError("帳號服務暫時無法使用，請稍後再試", 503);
+
+    const code = typeof body?.authorizationCode === "string" ? body.authorizationCode : "";
+    if (code && code.length <= 2048 && appleKeyConfig()) {
+      try {
+        const refreshToken = await exchangeAppleAuthorizationCode(code);
+        if (refreshToken) await store.setAppleRefreshToken(user.id, refreshToken);
+      } catch (err) {
+        console.error("apple authorization code exchange failed", err);
+      }
+    }
     return mobileJson({ token: issueToken(user.id), account: publicAccount(user), profile: user.profile });
   } catch (err) {
     console.error("mobile apple login failed", err);

@@ -16,7 +16,7 @@ App 本身已備好上架所需的設定（圖示、啟動畫面、版本號、E
 
 正式站需要有一個固定的 https 網址（下稱 `https://api.crewplay.tw`，請換成你的網域），並設定：
 
-- `SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_SUPABASE_URL`：並已執行 `supabase/migrations/006_app_users.sql`、`007_app_users_line.sql`、`008_app_users_apple.sql`。
+- `SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_SUPABASE_URL`：並已執行 `supabase/migrations/006_app_users.sql`、`007_app_users_line.sql`、`008_app_users_apple.sql`、`009_app_users_apple_token.sql`。
 - `MOBILE_AUTH_SECRET`：至少 32 字元的隨機字串（`openssl rand -base64 48`）。正式環境沒設定時，註冊與登入會回 503。
 - `LINE_LOGIN_CHANNEL_ID`、`LINE_LOGIN_CHANNEL_SECRET`：若要開放 LINE 登入（設定步驟見 `README.md`）。
 - `NEXT_PUBLIC_CREWPLAY_SUPPORT_EMAIL`：客服信箱，會顯示在隱私權政策、服務條款與刪除帳號頁。
@@ -53,7 +53,7 @@ eas submit --platform android --profile production
 ## 4. 審核前必須處理的事
 
 - **Apple 4.8（登入服務）**：已加入 Sign in with Apple（iOS 登入頁最上方的黑色按鈕，Android 與網頁版不顯示）。送審前請到 Apple Developer 的 Identifiers 為 `tw.crewplay.app` 開啟 Sign in with Apple 能力；用 EAS 打包時會自動處理。正式站可用 `APPLE_BUNDLE_ID` 覆寫驗證的 bundle id（預設 `tw.crewplay.app`）。
-- **Apple 帳號刪除與權杖撤銷**：Apple 要求刪除使用 Sign in with Apple 建立的帳號時，同時撤銷 Apple 的授權（`appleid.apple.com/auth/revoke`）。目前刪除帳號只會刪除我們的資料，尚未呼叫撤銷，因為這需要你在 Apple Developer 建立 Sign in with Apple 的金鑰（.p8、Key ID、Team ID）。取得後需要補上這一步，否則可能在審核時被要求補做。
+- **Apple 帳號刪除與授權撤銷**：Apple 要求刪除使用 Sign in with Apple 的帳號時一併撤銷授權。程式已完成：登入時用授權碼換取 refresh token 並保存，刪除帳號時呼叫 `appleid.apple.com/auth/revoke`。要啟用，請在 Apple Developer 的 Keys 建立一把啟用 Sign in with Apple 的金鑰（下載一次性的 .p8），並在正式站設定 `APPLE_TEAM_ID`、`APPLE_KEY_ID`、`APPLE_PRIVATE_KEY`（.p8 的完整內容，換行可寫成 `\n`），同時執行 `009_app_users_apple_token.sql`。沒設定時登入與刪除仍可用，只是不撤銷。這段只用假的 Apple 回應與本機金鑰測過，沒有打過真正的 Apple。
 - **Apple 登入尚未在實機測試**：伺服器端的簽章、發行者、audience、到期驗證已用本機產生的金鑰測過（`node --experimental-strip-types scripts/apple-token-test.mjs`），但需要 EAS 打出的 iOS 開發版或 TestFlight 版在實機走一次。
 - **帳號刪除**：App 內已有「我的 → 刪除帳號」，網頁說明頁為 `/account-deletion`（Google Play 資料安全表單需要填這個網址）。
 - **隱私權政策網址**：`https://<正式網域>/privacy`（兩家商店都要填）。

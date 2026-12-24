@@ -13,7 +13,11 @@ export async function startAppleLogin(): Promise<AuthResult | null> {
     if (!credential.identityToken) throw new Error("Apple 沒有回傳登入資訊，請再試一次");
     const { givenName, familyName } = credential.fullName ?? {};
     const fullName = [familyName, givenName].filter(Boolean).join("");
-    return await api.appleLogin({ identityToken: credential.identityToken, fullName });
+    return await api.appleLogin({
+      identityToken: credential.identityToken,
+      authorizationCode: credential.authorizationCode ?? undefined,
+      fullName,
+    });
   } catch (err) {
     if ((err as { code?: string }).code === "ERR_REQUEST_CANCELED") return null;
     throw err;
