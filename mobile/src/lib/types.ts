@@ -66,3 +66,15 @@ export interface Registration {
     "id" | "venue" | "host" | "sport" | "city" | "district" | "day" | "timeLabel" | "price" | "level"
   >;
 }
+
+export interface Account {
+  id: string;
+  email: string;
+  name: string;
+}
+
+export interface AuthResult {
+  token: string;
+  account: Account;
+  profile: UserProfile | null;
+}

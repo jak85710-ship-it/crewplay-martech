@@ -1,0 +1,131 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Button, Chip } from "@/components/ui";
+import { api } from "@/lib/api";
+import { colors, radius, space } from "@/lib/theme";
+import { useAppState } from "@/state/app-state";
+
+type Mode = "login" | "register";
+
+export default function Auth() {
+  const { signIn } = useAppState();
+  const [mode, setMode] = useState<Mode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const register = mode === "register";
+  const canSubmit = email.trim().length > 3 && password.length >= (register ? 8 : 1) && (!register || name.trim().length > 0);
+
+  const submit = async () => {
+    setError(null);
+    setLoading(true);
+    try {
+      const result = register
+        ? await api.register({ email: email.trim(), password, name: name.trim() })
+        : await api.login({ email: email.trim(), password });
+      signIn(result);
+      router.replace(result.profile ? "/" : "/onboarding");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "登入失敗，請稍後再試");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
+        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <View style={styles.hero}>
+            <Text style={styles.brand}>CrewPlay</Text>
+            <Text style={styles.tagline}>找到適合你的球局，一起組隊開打</Text>
+          </View>
+
+          <View style={styles.modes}>
+            <Chip label="登入" selected={!register} onPress={() => { setMode("login"); setError(null); }} />
+            <Chip label="註冊新帳號" selected={register} onPress={() => { setMode("register"); setError(null); }} />
+          </View>
+
+          {register && (
+            <>
+              <Text style={styles.label}>暱稱</Text>
+              <TextInput
+                value={name}
+                onChangeText={setName}
+                placeholder="報名時顯示給主揪"
+                style={styles.input}
+                maxLength={40}
+                accessibilityLabel="暱稱"
+              />
+            </>
+          )}
+
+          <Text style={styles.label}>Email</Text>
+          <TextInput
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="email-address"
+            autoComplete="email"
+            style={styles.input}
+            accessibilityLabel="Email"
+          />
+
+          <Text style={styles.label}>密碼{register ? "（至少 8 個字元）" : ""}</Text>
+          <TextInput
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoComplete={register ? "new-password" : "current-password"}
+            style={styles.input}
+            maxLength={72}
+            onSubmitEditing={() => canSubmit && void submit()}
+            accessibilityLabel="密碼"
+          />
+
+          {error && <Text style={styles.error}>{error}</Text>}
+          <Button
+            label={register ? "建立帳號" : "登入帳號"}
+            onPress={() => void submit()}
+            loading={loading}
+            disabled={!canSubmit}
+            style={{ marginTop: space.lg }}
+          />
+          <Text style={styles.hint}>
+            {register ? "註冊即表示同意我們使用你的偏好為你推薦球局。" : "還沒有帳號？切換到「註冊新帳號」只要一分鐘。"}
+          </Text>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.bg },
+  content: { padding: space.xl, gap: space.sm, flexGrow: 1, justifyContent: "center" },
+  hero: { alignItems: "center", marginBottom: space.xl, gap: space.xs },
+  brand: { fontSize: 34, fontWeight: "900", color: colors.navy },
+  tagline: { fontSize: 14, color: colors.muted },
+  modes: { flexDirection: "row", gap: space.sm, marginBottom: space.md, justifyContent: "center" },
+  label: { fontSize: 13, fontWeight: "700", color: colors.navy, marginTop: space.sm },
+  input: {
+    backgroundColor: colors.card,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: colors.text,
+  },
+  error: { color: colors.danger, marginTop: space.md },
+  hint: { textAlign: "center", color: colors.muted, fontSize: 12, marginTop: space.md },
+});

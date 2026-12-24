@@ -9,7 +9,7 @@ import type { Meta } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
 export default function Profile() {
-  const { profile, apiUrl, setApiUrl, reset, registrations } = useAppState();
+  const { account, profile, apiUrl, setApiUrl, signOut, reset, registrations } = useAppState();
   const [url, setUrl] = useState(apiUrl);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -39,7 +39,8 @@ export default function Profile() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
       <Card style={{ gap: space.sm }}>
         <Text style={styles.name}>{profile.name}</Text>
-        <Text style={styles.muted}>{profile.contact || "尚未填寫聯絡方式"}</Text>
+        <Text style={styles.muted}>登入帳號：{account?.email}</Text>
+        <Text style={styles.muted}>報名聯絡方式：{profile.contact || "尚未填寫"}</Text>
         <View style={styles.tags}>
           <Tag label={profile.sport} />
           <Tag label={profile.city} />
@@ -92,11 +93,19 @@ export default function Profile() {
       </View>
 
       <Button
-        label="清除本機資料並重新開始"
+        label="登出"
+        variant="secondary"
+        onPress={() => {
+          signOut();
+          router.replace("/auth");
+        }}
+      />
+      <Button
+        label="登出並清除本機資料"
         variant="danger"
         onPress={() => {
           reset();
-          router.replace("/onboarding");
+          router.replace("/auth");
         }}
       />
       <Text style={styles.version}>CrewPlay App 1.0.0</Text>

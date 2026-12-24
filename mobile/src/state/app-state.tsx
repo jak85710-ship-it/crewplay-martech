@@ -7,13 +7,15 @@ import {
   useMemo,
   useState,
 } from "react";
-import { DEFAULT_API_URL, setApiBaseUrl } from "@/lib/api";
-import type { Registration, UserProfile } from "@/lib/types";
+import { api, DEFAULT_API_URL, setApiBaseUrl, setAuthToken, setUnauthorizedHandler } from "@/lib/api";
+import type { Account, AuthResult, Registration, UserProfile } from "@/lib/types";
 
 const STORAGE_KEY = "crewplay.app.v1";
 
 interface Persisted {
   deviceId: string;
+  token: string | null;
+  account: Account | null;
   profile: UserProfile | null;
   registrations: Registration[];
   apiUrl: string;
@@ -21,6 +23,8 @@ interface Persisted {
 
 interface AppStateValue extends Persisted {
   ready: boolean;
+  signIn: (result: AuthResult) => void;
+  signOut: () => void;
   saveProfile: (profile: UserProfile) => void;
   addRegistration: (registration: Registration) => void;
   setApiUrl: (url: string) => void;
@@ -32,6 +36,8 @@ const newDeviceId = () =>
 
 const initial = (): Persisted => ({
   deviceId: newDeviceId(),
+  token: null,
+  account: null,
   profile: null,
   registrations: [],
   apiUrl: DEFAULT_API_URL,
@@ -49,6 +55,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         if (raw) {
           const saved = { ...initial(), ...(JSON.parse(raw) as Partial<Persisted>) };
           setApiBaseUrl(saved.apiUrl);
+          setAuthToken(saved.token);
           setState(saved);
         }
       })
@@ -60,10 +67,47 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     if (ready) AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(state)).catch(() => undefined);
   }, [state, ready]);
 
-  const saveProfile = useCallback(
-    (profile: UserProfile) => setState((s) => ({ ...s, profile })),
-    []
-  );
+  const signOut = useCallback(() => {
+    setAuthToken(null);
+    setState((s) => ({ ...initial(), deviceId: s.deviceId, apiUrl: s.apiUrl }));
+  }, []);
+
+  const signIn = useCallback((result: AuthResult) => {
+    setAuthToken(result.token);
+    setState((s) => ({
+      ...s,
+      token: result.token,
+      account: result.account,
+      profile: result.profile,
+      registrations: [],
+    }));
+  }, []);
+
+  useEffect(() => {
+    setUnauthorizedHandler(signOut);
+    return () => setUnauthorizedHandler(null);
+  }, [signOut]);
+
+  // Refresh the account and server-side preferences once the saved session is loaded.
+  const signedIn = ready && Boolean(state.token);
+  useEffect(() => {
+    if (!signedIn) return;
+    let active = true;
+    api
+      .me()
+      .then(({ account, profile }) => {
+        if (active) setState((s) => ({ ...s, account, profile: profile ?? s.profile }));
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
+
+  const saveProfile = useCallback((profile: UserProfile) => {
+    setState((s) => ({ ...s, profile }));
+    api.saveProfile(profile).catch(() => undefined);
+  }, []);
   const addRegistration = useCallback(
     (registration: Registration) =>
       setState((s) => ({
@@ -81,12 +125,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const reset = useCallback(() => {
     setApiBaseUrl(DEFAULT_API_URL);
+    setAuthToken(null);
     setState({ ...initial(), deviceId: state.deviceId });
   }, [state.deviceId]);
 
   const value = useMemo(
-    () => ({ ...state, ready, saveProfile, addRegistration, setApiUrl, reset }),
-    [state, ready, saveProfile, addRegistration, setApiUrl, reset]
+    () => ({ ...state, ready, signIn, signOut, saveProfile, addRegistration, setApiUrl, reset }),
+    [state, ready, signIn, signOut, saveProfile, addRegistration, setApiUrl, reset]
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

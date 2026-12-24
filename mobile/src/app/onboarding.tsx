@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -20,11 +20,11 @@ const toggle = <T,>(list: T[], value: T) =>
   list.includes(value) ? list.filter((v) => v !== value) : [...list, value];
 
 export default function Onboarding() {
-  const { profile, saveProfile } = useAppState();
+  const { account, profile, saveProfile } = useAppState();
   const { edit } = useLocalSearchParams<{ edit?: string }>();
 
-  const [name, setName] = useState(profile?.name ?? "");
-  const [contact, setContact] = useState(profile?.contact ?? "");
+  const [name, setName] = useState(profile?.name ?? account?.name ?? "");
+  const [contact, setContact] = useState(profile?.contact ?? account?.email ?? "");
   const [sport, setSport] = useState<Sport>(profile?.sport ?? "羽球");
   const [city, setCity] = useState(profile?.city ?? "新北市");
   const [level, setLevel] = useState<Level>(profile?.level ?? "intermediate");
@@ -32,6 +32,8 @@ export default function Onboarding() {
   const [slots, setSlots] = useState<Slot[]>(profile?.slots ?? []);
   const [budgetMax, setBudgetMax] = useState<number | null>(profile?.budgetMax ?? 200);
   const [error, setError] = useState<string | null>(null);
+
+  if (!account) return <Redirect href="/auth" />;
 
   const submit = () => {
     if (!name.trim()) {

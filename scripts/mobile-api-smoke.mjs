@@ -9,8 +9,15 @@ const req = async (path, init) => {
   const res = await fetch(`${base}/api/mobile/v1${path}`, init);
   return { status: res.status, headers: res.headers, data: res.status === 204 ? null : await res.json() };
 };
-const post = (path, body) =>
-  req(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+const send = (method) => (path, body, token) =>
+  req(path, {
+    method,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  });
+const post = send("POST");
+const put = send("PUT");
+const me = (token) => req("/auth/me", token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
 
 const meta = await req("/meta");
 check("meta：回傳選項與網頁版連結", meta.status === 200 && meta.data.sports.length === 4 && meta.data.webUrl && meta.headers.get("access-control-allow-origin"));
@@ -35,10 +42,37 @@ check("sessions/[id]：取得詳情", detail.status === 200 && detail.data.sessi
 const missing = await req("/sessions/nope");
 check("sessions/[id]：不存在回 404", missing.status === 404);
 
-const badJoin = await post("/sessions/s1/join", { name: "", contact: "" });
-check("join：缺少欄位回 400", badJoin.status === 400);
+const email = `smoke-${Date.now()}@example.com`;
+const password = "smoke-pass-123";
 
-const join = await post("/sessions/s1/join", { name: "App 測試用戶", contact: "LINE: app_smoke", deviceId: "smoke-device", note: "自動化測試" });
+check("register：Email 格式錯誤回 400", (await post("/auth/register", { email: "nope", password, name: "A" })).status === 400);
+check("register：密碼太短回 400", (await post("/auth/register", { email, password: "short", name: "A" })).status === 400);
+const reg = await post("/auth/register", { email: email.toUpperCase(), password, name: "App 測試用戶" });
+check("register：建立帳號並回傳 token", reg.status === 201 && reg.data.token && reg.data.account.email === email && !("passwordHash" in reg.data.account), JSON.stringify(reg.data));
+check("register：重複 Email 回 409", (await post("/auth/register", { email, password, name: "B" })).status === 409);
+
+check("login：密碼錯誤回 401", (await post("/auth/login", { email, password: "wrong-password" })).status === 401);
+check("login：帳號不存在回 401", (await post("/auth/login", { email: "nobody@example.com", password })).status === 401);
+const login = await post("/auth/login", { email, password });
+check("login：成功回傳 token 與帳號", login.status === 200 && login.data.token && login.data.account.name === "App 測試用戶", JSON.stringify(login.data));
+const token = login.data.token;
+
+check("me：沒帶 token 回 401", (await me()).status === 401);
+check("me：竄改 token 回 401", (await me(token.slice(0, -2) + "xx")).status === 401);
+const who = await me(token);
+check("me：回傳帳號且尚無偏好", who.status === 200 && who.data.account.email === email && who.data.profile === null, JSON.stringify(who.data));
+
+check("profile：缺少暱稱回 400", (await put("/auth/me", { profile: { sport: "羽球" } }, token)).status === 400);
+const saved = await put("/auth/me", { profile: { name: "測試", contact: "a@b.co", sport: "羽球", city: "新北市", level: "intermediate", days: ["週三"], slots: ["evening"], budgetMax: 200, evil: "x" } }, token);
+check("profile：儲存偏好並濾掉未知欄位", saved.status === 200 && saved.data.profile.sport === "羽球" && !("evil" in saved.data.profile), JSON.stringify(saved.data));
+const relogin = await post("/auth/login", { email, password });
+check("login：重新登入取回偏好", relogin.data.profile?.city === "新北市", JSON.stringify(relogin.data));
+
+check("join：未登入回 401", (await post("/sessions/s1/join", { name: "X", contact: "LINE: x" })).status === 401);
+const badJoin = await post("/sessions/s1/join", { name: "", contact: "" }, token);
+check("join：缺少聯絡方式回 400", badJoin.status === 400);
+
+const join = await post("/sessions/s1/join", { contact: "LINE: app_smoke", deviceId: "smoke-device", note: "自動化測試" }, token);
 check("join：報名成功並建立 CRM 名單", join.status === 200 && join.data.registration.status === "confirmed" && join.data.registration.id, JSON.stringify(join.data));
 
 const assistant = await post("/assistant", { text: "我住板橋，週三晚上想找中階羽球局，預算 200 元以內" });

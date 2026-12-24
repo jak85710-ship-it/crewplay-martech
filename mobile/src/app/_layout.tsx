@@ -26,6 +26,7 @@ function Navigator() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="auth" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ title: "個人偏好", headerBackVisible: false }} />
       <Stack.Screen name="session/[id]" options={{ title: "球局詳情" }} />
     </Stack>

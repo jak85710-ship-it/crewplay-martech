@@ -58,6 +58,19 @@ npx expo start
 - Netlify：Pull Request 的部署預覽（deploy preview）會自動執行 `npm run build:preview`，所以預覽網址加上 `/app` 就能看到。正式站的建置不受影響。
 - 若 App 打包失敗，只會略過 `/app`，網頁版仍會正常部署。
 
+## 帳號與登入
+
+App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設定運動偏好。偏好會存在帳號上，換裝置登入會自動帶回；報名時會把帳號 Email 寫進後台名單備註。
+
+- 這是球友專用的帳號，**不使用 Supabase Auth**。後台登入用的是 Supabase Auth，若把球友也放進去，球友就能登入後台，所以兩者刻意分開。
+- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）。報名 `POST /sessions/:id/join` 需帶 `Authorization: Bearer <token>`。
+- 密碼用 scrypt 雜湊；登入憑證是 HMAC 簽章的 token，30 天有效。登入與註冊有頻率限制。
+- 本機開發不用設定任何東西，帳號存在 `.data/app-users.json`（已被 git 忽略）。
+- 部署到 Netlify 等無伺服器環境需要三項設定：
+  1. 在 Supabase 執行 `supabase/migrations/006_app_users.sql`（資料表沒有任何公開權限，只有伺服器能存取）。
+  2. 環境變數 `SUPABASE_SERVICE_ROLE_KEY`（只放在伺服器端，不要加 `NEXT_PUBLIC_` 前綴）。
+  3. 環境變數 `MOBILE_AUTH_SECRET`（16 字元以上的隨機字串，例如 `openssl rand -hex 32`）。未設定時正式環境的註冊與登入會回覆「帳號服務尚未設定完成」。
+
 ## 驗證
 
 ```bash
@@ -73,7 +86,7 @@ npx expo export --platform web   # 確認可以打包
 ## 目前限制
 
 - 球局為示範資料（`src/lib/ai-acquisition/mock-data.ts`），尚未接真實球局庫存；報名只會建立後台名單，不會扣名額。
-- 沒有帳號系統，使用者資料與「我的球局」存在手機本機（AsyncStorage）。換手機或清除資料會消失。
+- 帳號與偏好會同步到伺服器，但「我的球局」仍只存在手機本機，換裝置不會帶過去。目前沒有忘記密碼、Email 驗證與刪除帳號功能。
 - 不支援在 App 內取消報名，也沒有推播通知。
 - 在 Netlify 這類無伺服器環境，後台名單需要設定 Supabase 才能保存。
 
@@ -81,4 +94,4 @@ npx expo export --platform web   # 確認可以打包
 
 - 準備正式圖示與啟動畫面，確認 `app.json` 的 `tw.crewplay.app` 套件名稱。
 - 用 EAS Build 建立 iOS 與 Android 版本（`npx eas-cli@latest build`），並填寫正式的 `EXPO_PUBLIC_API_URL`（需為 https）。
-- 補上帳號登入、真實球局資料與取消報名，再收緊公開端點的 CORS（環境變數 `MOBILE_CORS_ORIGIN`）。
+- 補上忘記密碼與 Email 驗證、真實球局資料與取消報名，再收緊公開端點的 CORS（環境變數 `MOBILE_CORS_ORIGIN`）。

@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -17,7 +17,13 @@ import { colors, radius, space } from "@/lib/theme";
 import type { Session } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
-export default function SessionDetail() {
+export default function SessionDetailGate() {
+  const { account } = useAppState();
+  if (!account) return <Redirect href="/auth" />;
+  return <SessionDetail />;
+}
+
+function SessionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile, registrations, deviceId, addRegistration } = useAppState();
   const [session, setSession] = useState<Session | null>(null);

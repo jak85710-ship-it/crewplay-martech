@@ -1,6 +1,8 @@
 import { Platform } from "react-native";
 import type {
+  Account,
   AssistantReply,
+  AuthResult,
   Meta,
   Session,
   UserProfile,
@@ -23,6 +25,18 @@ export function setApiBaseUrl(url: string) {
   baseUrl = url.trim().replace(/\/+$/, "") || DEFAULT_API_URL;
 }
 
+let authToken: string | null = null;
+let onUnauthorized: (() => void) | null = null;
+
+export function setAuthToken(token: string | null) {
+  authToken = token;
+}
+
+/** Called when the server rejects the saved token (expired or revoked). */
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  onUnauthorized = handler;
+}
+
 export function getApiBaseUrl() {
   return baseUrl;
 }
@@ -40,10 +54,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const res = await fetch(`${baseUrl}/api/mobile/v1${path}`, {
       ...init,
       signal: controller.signal,
-      headers: { "Content-Type": "application/json", ...init?.headers },
+      headers: {
+        "Content-Type": "application/json",
+        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+        ...init?.headers,
+      },
     });
     const data = await res.json().catch(() => null);
     if (!res.ok) {
+      if (res.status === 401 && authToken) onUnauthorized?.();
       throw new ApiError(data?.error ?? `伺服器錯誤（${res.status}）`, res.status);
     }
     return data as T;
@@ -81,9 +100,20 @@ export const api = {
   session: (id: string, profile: UserProfile | null) =>
     request<{ session: Session }>(`/sessions/${id}?${prefsQuery(profile)}`),
 
+  register: (body: { email: string; password: string; name: string }) =>
+    request<AuthResult>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
+
+  login: (body: { email: string; password: string }) =>
+    request<AuthResult>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
+
+  me: () => request<{ account: Account; profile: UserProfile | null }>("/auth/me"),
+
+  saveProfile: (profile: UserProfile) =>
+    request<{ profile: UserProfile }>("/auth/me", { method: "PUT", body: JSON.stringify({ profile }) }),
+
   join: (
     id: string,
-    body: { name: string; contact: string; note?: string; deviceId: string }
+    body: { name?: string; contact: string; note?: string; deviceId: string }
   ) =>
     request<{
       registration: { id: string; status: "confirmed"; createdAt: string };

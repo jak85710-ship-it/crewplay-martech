@@ -28,7 +28,7 @@ const icon = (name: IconName, focusedName: IconName) =>
   };
 
 export default function TabsLayout() {
-  const { ready, profile } = useAppState();
+  const { ready, account, profile } = useAppState();
 
   if (!ready) {
     return (
@@ -37,6 +37,7 @@ export default function TabsLayout() {
       </View>
     );
   }
+  if (!account) return <Redirect href="/auth" />;
   if (!profile) return <Redirect href="/onboarding" />;
 
   return (
