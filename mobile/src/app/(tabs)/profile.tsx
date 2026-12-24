@@ -93,10 +93,14 @@ export default function Profile() {
       <View>
         <SectionTitle>登入方式</SectionTitle>
         <Card style={{ gap: space.sm }}>
-          <View style={styles.methodRow}>
-            <Text style={styles.methodName}>Email 與密碼</Text>
-            <Tag label={account?.hasPassword ? account.email ?? "已設定" : "未設定"} color={account?.hasPassword ? colors.success : colors.muted} />
-          </View>
+          {account?.hasPassword ? (
+            <View style={styles.methodRow}>
+              <Text style={styles.methodName}>Email 與密碼</Text>
+              <Tag label="已設定" color={colors.success} />
+            </View>
+          ) : (
+            <Text style={styles.methodName}>新增 Email 登入</Text>
+          )}
           {account && !account.hasPassword && (
             <>
               <TextInput
@@ -127,10 +131,12 @@ export default function Profile() {
               />
             </>
           )}
-          <View style={styles.methodRow}>
-            <Text style={styles.methodName}>LINE</Text>
-            <Tag label={account?.lineLinked ? "已綁定" : "未綁定"} color={account?.lineLinked ? colors.success : colors.muted} />
-          </View>
+          {account?.lineLinked && (
+            <View style={styles.methodRow}>
+              <Text style={styles.methodName}>LINE</Text>
+              <Tag label="已綁定" color={colors.success} />
+            </View>
+          )}
           {account && !account.lineLinked && meta?.lineLogin && (
             <Button label="綁定 LINE" variant="secondary" onPress={() => void linkLine()} loading={loginBusy} />
           )}
