@@ -56,6 +56,7 @@ export async function POST(
       session,
     });
   } catch (err) {
-    return mobileError(err instanceof Error ? err.message : "報名失敗", 502);
+    console.error("mobile join failed", err);
+    return mobileError("後台暫時無法儲存報名，請稍後再試", 502);
   }
 }
