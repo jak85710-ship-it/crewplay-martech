@@ -1,9 +1,10 @@
 import { router } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip } from "@/components/ui";
 import { api } from "@/lib/api";
+import { startLineLogin } from "@/lib/line-login";
 import { colors, radius, space } from "@/lib/theme";
 import { useAppState } from "@/state/app-state";
 
@@ -17,6 +18,28 @@ export default function Auth() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [lineMode, setLineMode] = useState<"line" | "mock" | null>(null);
+  const [lineLoading, setLineLoading] = useState(false);
+
+  useEffect(() => {
+    api.meta().then((m) => setLineMode(m.lineLogin)).catch(() => setLineMode(null));
+  }, []);
+
+  const loginWithLine = async () => {
+    setError(null);
+    setLineLoading(true);
+    try {
+      const result = await startLineLogin();
+      if (result) {
+        signIn(result);
+        router.replace(result.profile ? "/" : "/onboarding");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "LINE 登入失敗，請稍後再試");
+    } finally {
+      setLineLoading(false);
+    }
+  };
 
   const register = mode === "register";
   const canSubmit = email.trim().length > 3 && password.length >= (register ? 8 : 1) && (!register || name.trim().length > 0);
@@ -45,6 +68,18 @@ export default function Auth() {
             <Text style={styles.brand}>CrewPlay</Text>
             <Text style={styles.tagline}>找到適合你的球局，一起組隊開打</Text>
           </View>
+
+          {lineMode && (
+            <>
+              <Button label="使用 LINE 登入" onPress={() => void loginWithLine()} loading={lineLoading} style={styles.line} />
+              {lineMode === "mock" && <Text style={styles.hint}>測試模式：尚未設定 LINE 頻道，會使用模擬的授權畫面</Text>}
+              <View style={styles.divider}>
+                <View style={styles.rule} />
+                <Text style={styles.dividerText}>或使用 Email</Text>
+                <View style={styles.rule} />
+              </View>
+            </>
+          )}
 
           <View style={styles.modes}>
             <Chip label="登入" selected={!register} onPress={() => { setMode("login"); setError(null); }} />
@@ -126,6 +161,10 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.text,
   },
+  line: { backgroundColor: "#06c755" },
+  divider: { flexDirection: "row", alignItems: "center", gap: space.md, marginVertical: space.lg },
+  rule: { flex: 1, height: 1, backgroundColor: colors.border },
+  dividerText: { color: colors.muted, fontSize: 12 },
   error: { color: colors.danger, marginTop: space.md },
   hint: { textAlign: "center", color: colors.muted, fontSize: 12, marginTop: space.md },
 });

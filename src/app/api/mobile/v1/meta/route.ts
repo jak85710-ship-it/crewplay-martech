@@ -1,3 +1,4 @@
+import { getLineLoginProvider } from "@/lib/mobile/line-login";
 import { mobileJson, mobileOptions } from "@/lib/mobile/http";
 import {
   CITY_OPTIONS,
@@ -14,6 +15,7 @@ export async function GET() {
     apiVersion: 1,
     minAppVersion: "1.0.0",
     webUrl: process.env.NEXT_PUBLIC_CREWPLAY_SITE_URL ?? "https://www.crewplay.tw",
+    lineLogin: getLineLoginProvider()?.name ?? null,
     lineOaUrl: process.env.NEXT_PUBLIC_LINE_OA_URL ?? null,
     sports: SPORT_OPTIONS,
     cities: CITY_OPTIONS,

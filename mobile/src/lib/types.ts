@@ -44,6 +44,8 @@ export interface Meta {
   minAppVersion: string;
   webUrl: string;
   lineOaUrl: string | null;
+  /** "line" when a LINE Login channel is configured, "mock" for the local test mode, null when off. */
+  lineLogin: "line" | "mock" | null;
 }
 
 export interface UserProfile {
@@ -69,8 +71,10 @@ export interface Registration {
 
 export interface Account {
   id: string;
-  email: string;
+  email: string | null;
   name: string;
+  lineLinked: boolean;
+  hasPassword: boolean;
 }
 
 export interface AuthResult {

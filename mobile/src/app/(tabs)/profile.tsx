@@ -3,17 +3,53 @@ import { useEffect, useState } from "react";
 import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Card, SectionTitle, Tag } from "@/components/ui";
 import { api, getApiBaseUrl } from "@/lib/api";
+import { startLineLogin } from "@/lib/line-login";
 import { levelLabel } from "@/lib/options";
 import { colors, radius, space } from "@/lib/theme";
 import type { Meta } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
 export default function Profile() {
-  const { account, profile, apiUrl, setApiUrl, signOut, reset, registrations } = useAppState();
+  const { account, profile, apiUrl, setApiUrl, signOut, reset, registrations, signIn, updateAccount } = useAppState();
   const [url, setUrl] = useState(apiUrl);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const [testing, setTesting] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [loginMsg, setLoginMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [loginBusy, setLoginBusy] = useState(false);
+
+  const linkLine = async () => {
+    setLoginMsg(null);
+    setLoginBusy(true);
+    try {
+      const result = await startLineLogin(true);
+      if (result) {
+        signIn(result);
+        setLoginMsg({ ok: true, text: "已綁定 LINE，之後可以用 LINE 或 Email 登入" });
+      }
+    } catch (err) {
+      setLoginMsg({ ok: false, text: err instanceof Error ? err.message : "綁定失敗" });
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const addEmail = async () => {
+    setLoginMsg(null);
+    setLoginBusy(true);
+    try {
+      const { account: updated } = await api.addEmailLogin({ email: newEmail.trim(), password: newPassword });
+      updateAccount(updated);
+      setNewPassword("");
+      setLoginMsg({ ok: true, text: "已設定 Email 登入" });
+    } catch (err) {
+      setLoginMsg({ ok: false, text: err instanceof Error ? err.message : "設定失敗" });
+    } finally {
+      setLoginBusy(false);
+    }
+  };
 
   useEffect(() => {
     api.meta().then(setMeta).catch(() => setMeta(null));
@@ -39,7 +75,7 @@ export default function Profile() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
       <Card style={{ gap: space.sm }}>
         <Text style={styles.name}>{profile.name}</Text>
-        <Text style={styles.muted}>登入帳號：{account?.email}</Text>
+        <Text style={styles.muted}>登入帳號：{account?.email ?? "LINE 登入"}</Text>
         <Text style={styles.muted}>報名聯絡方式：{profile.contact || "尚未填寫"}</Text>
         <View style={styles.tags}>
           <Tag label={profile.sport} />
@@ -53,6 +89,54 @@ export default function Profile() {
         <Text style={styles.muted}>已報名 {registrations.length} 場</Text>
         <Button label="編輯偏好" variant="secondary" onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })} />
       </Card>
+
+      <View>
+        <SectionTitle>登入方式</SectionTitle>
+        <Card style={{ gap: space.sm }}>
+          <View style={styles.methodRow}>
+            <Text style={styles.methodName}>Email 與密碼</Text>
+            <Tag label={account?.hasPassword ? account.email ?? "已設定" : "未設定"} color={account?.hasPassword ? colors.success : colors.muted} />
+          </View>
+          {account && !account.hasPassword && (
+            <>
+              <TextInput
+                value={newEmail}
+                onChangeText={setNewEmail}
+                placeholder="Email"
+                autoCapitalize="none"
+                keyboardType="email-address"
+                style={styles.input}
+                accessibilityLabel="新增 Email"
+              />
+              <TextInput
+                value={newPassword}
+                onChangeText={setNewPassword}
+                placeholder="密碼（至少 8 個字元）"
+                secureTextEntry
+                autoCapitalize="none"
+                style={styles.input}
+                maxLength={72}
+                accessibilityLabel="新增密碼"
+              />
+              <Button
+                label="設定 Email 登入"
+                variant="secondary"
+                onPress={() => void addEmail()}
+                loading={loginBusy}
+                disabled={newEmail.trim().length < 4 || newPassword.length < 8}
+              />
+            </>
+          )}
+          <View style={styles.methodRow}>
+            <Text style={styles.methodName}>LINE</Text>
+            <Tag label={account?.lineLinked ? "已綁定" : "未綁定"} color={account?.lineLinked ? colors.success : colors.muted} />
+          </View>
+          {account && !account.lineLinked && meta?.lineLogin && (
+            <Button label="綁定 LINE" variant="secondary" onPress={() => void linkLine()} loading={loginBusy} />
+          )}
+          {loginMsg && <Text style={{ color: loginMsg.ok ? colors.success : colors.danger, fontSize: 13 }}>{loginMsg.text}</Text>}
+        </Card>
+      </View>
 
       <View>
         <SectionTitle>網頁版</SectionTitle>
@@ -117,6 +201,8 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.lg, paddingBottom: 40 },
   name: { fontSize: 22, fontWeight: "800", color: colors.navy },
   muted: { fontSize: 13, color: colors.muted },
+  methodRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  methodName: { fontSize: 15, fontWeight: "700", color: colors.navy },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
   input: {
     backgroundColor: colors.bg,

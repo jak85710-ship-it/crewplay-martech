@@ -66,7 +66,13 @@ export async function getAuthUser(request: NextRequest): Promise<AppUser | null>
   return getAccountStore().findById(userId);
 }
 
-export const publicAccount = (user: AppUser) => ({ id: user.id, email: user.email, name: user.name });
+export const publicAccount = (user: AppUser) => ({
+  id: user.id,
+  email: user.email,
+  name: user.name,
+  lineLinked: Boolean(user.lineUserId),
+  hasPassword: Boolean(user.passwordHash),
+});
 
 export const normalizeEmail = (value: unknown): string | null => {
   if (typeof value !== "string") return null;
@@ -94,4 +100,25 @@ export function sanitizeProfile(value: unknown): Record<string, unknown> | null 
     slots: list(p.slots, 3),
     budgetMax: typeof p.budgetMax === "number" && Number.isFinite(p.budgetMax) ? p.budgetMax : null,
   };
+}
+
+/** Short-lived signed blobs (OAuth state, login tickets). `purpose` stops one kind being replayed as another. */
+export function signBlob(purpose: string, data: Record<string, unknown>, ttlMs: number): string {
+  const payload = Buffer.from(JSON.stringify({ ...data, p: purpose, exp: Date.now() + ttlMs })).toString("base64url");
+  return `${payload}.${sign(payload)}`;
+}
+
+export function readBlob<T extends Record<string, unknown>>(purpose: string, blob: string): T | null {
+  const [payload, sig] = blob.split(".");
+  if (!payload || !sig) return null;
+  const expected = Buffer.from(sign(payload));
+  const given = Buffer.from(sig);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString()) as T & { p?: string; exp?: number };
+    if (data.p !== purpose || typeof data.exp !== "number" || data.exp <= Date.now()) return null;
+    return data;
+  } catch {
+    return null;
+  }
 }

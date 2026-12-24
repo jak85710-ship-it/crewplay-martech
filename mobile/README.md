@@ -63,13 +63,38 @@ npx expo start
 App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設定運動偏好。偏好會存在帳號上，換裝置登入會自動帶回；報名時會把帳號 Email 寫進後台名單備註。
 
 - 這是球友專用的帳號，**不使用 Supabase Auth**。後台登入用的是 Supabase Auth，若把球友也放進去，球友就能登入後台，所以兩者刻意分開。
-- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）。報名 `POST /sessions/:id/join` 需帶 `Authorization: Bearer <token>`。
+- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）、`/auth/credentials`（LINE 帳號補上 Email 登入）、`/auth/line/start`／`/auth/line/callback`／`/auth/line/exchange`（LINE 登入與綁定）。報名 `POST /sessions/:id/join` 需帶 `Authorization: Bearer <token>`。
 - 密碼用 scrypt 雜湊；登入憑證是 HMAC 簽章的 token，30 天有效。登入與註冊有頻率限制。
 - 本機開發不用設定任何東西，帳號存在 `.data/app-users.json`（已被 git 忽略）。
 - 部署到 Netlify 等無伺服器環境需要三項設定：
   1. 在 Supabase 執行 `supabase/migrations/006_app_users.sql`（資料表沒有任何公開權限，只有伺服器能存取）。
   2. 環境變數 `SUPABASE_SERVICE_ROLE_KEY`（只放在伺服器端，不要加 `NEXT_PUBLIC_` 前綴）。
   3. 環境變數 `MOBILE_AUTH_SECRET`（16 字元以上的隨機字串，例如 `openssl rand -hex 32`）。未設定時正式環境的註冊與登入會回覆「帳號服務尚未設定完成」。
+
+## LINE 登入
+
+登入頁同時提供「使用 LINE 登入」和 Email 登入，兩種方式可以綁在同一個帳號：
+
+- 用 LINE 登入會自動建立帳號（沒有 Email 與密碼）。之後在「我的 > 登入方式」可以補上 Email 與密碼。
+- 用 Email 註冊的帳號，可以在「我的 > 登入方式」按「綁定 LINE」，之後兩種方式進到同一個帳號。
+- **不會用 LINE 回傳的 Email 自動合併帳號。** 這個 App 目前不驗證 Email，如果自動合併，有人可以先用別人的 Email 註冊，等本人用 LINE 登入後仍握有密碼。要合併只能由已登入的本人主動綁定。
+- 流程是 OAuth 2.0 / OpenID Connect：伺服器產生簽章的 state，LINE 回呼 `/api/mobile/v1/auth/line/callback`，伺服器用授權碼換 id_token 並驗證（含 nonce），再導回 App 並帶一張 2 分鐘有效的 ticket。ticket 要搭配 App 一開始產生、只存在該裝置的 verifier 才能換成登入 token，所以別人拿到你的回呼網址也無法登入。回呼網址是由伺服器固定組出來的，沒有開放轉址的風險。
+- 網頁版會離開 App 到 LINE 再回到 `/app/auth-callback`；手機版用系統瀏覽器視窗（`expo-web-browser`），回到 `crewplay://auth-callback`。
+
+### 申請與設定
+
+1. 到 [LINE Developers](https://developers.line.biz/console/) 建立 Provider，再建立 **LINE Login** 頻道（Channel type 選 LINE Login，App types 勾 Web app）。
+2. 在頻道的 **LINE Login** 分頁，Callback URL 填 `https://你的網域/api/mobile/v1/auth/line/callback`。每個網域要各登錄一筆，所以 Netlify 的 deploy preview 網址也要另外加，或改用固定的正式網域測試。
+3. 設定環境變數（Netlify 與本機 `.env.local` 都一樣）：
+   - `LINE_LOGIN_CHANNEL_ID`：Basic settings 的 Channel ID
+   - `LINE_LOGIN_CHANNEL_SECRET`：Basic settings 的 Channel secret（只放伺服器端）
+   - `LINE_LOGIN_REDIRECT_BASE`：選填，固定網域（例如 `https://app.crewplay.tw`），省略時用請求的網域
+4. 在 Supabase 執行 `supabase/migrations/007_app_users_line.sql`。
+5. 頻道要切換成 **Published** 才能讓其他人登入；要取得使用者 Email 需另外向 LINE 申請權限，沒有也能登入（我們不依賴它）。
+
+沒有設定頻道時：本機開發會自動使用**測試模式**，登入頁的按鈕會跳到一個模擬的 LINE 授權畫面，方便驗證整個流程；正式環境（`NODE_ENV=production`）沒有設定頻道時，按鈕會直接隱藏。
+
+手機版 App 的回呼網址 scheme 是 `crewplay://`（`app.json` 的 `scheme`），在 Expo Go 裡無法使用，需要用 development build 或正式版測試。
 
 ## 驗證
 
@@ -86,7 +111,7 @@ npx expo export --platform web   # 確認可以打包
 ## 目前限制
 
 - 球局為示範資料（`src/lib/ai-acquisition/mock-data.ts`），尚未接真實球局庫存；報名只會建立後台名單，不會扣名額。
-- 帳號與偏好會同步到伺服器，但「我的球局」仍只存在手機本機，換裝置不會帶過去。目前沒有忘記密碼、Email 驗證與刪除帳號功能。
+- 帳號與偏好會同步到伺服器，但「我的球局」仍只存在手機本機，換裝置不會帶過去。目前沒有忘記密碼、Email 驗證與刪除帳號功能，也只支援 LINE 一種第三方登入。
 - 不支援在 App 內取消報名，也沒有推播通知。
 - 在 Netlify 這類無伺服器環境，後台名單需要設定 Supabase 才能保存。
 

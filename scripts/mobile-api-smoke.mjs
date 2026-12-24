@@ -68,6 +68,73 @@ check("profile：儲存偏好並濾掉未知欄位", saved.status === 200 && sav
 const relogin = await post("/auth/login", { email, password });
 check("login：重新登入取回偏好", relogin.data.profile?.city === "新北市", JSON.stringify(relogin.data));
 
+// ── LINE 登入（沒有設定頻道時使用測試模式的 provider）──
+check("meta：回報 LINE 登入可用", meta.data.lineLogin === "mock" || meta.data.lineLogin === "line", String(meta.data.lineLogin));
+const verifier = "v".repeat(48);
+const startLine = async (opts = {}) => {
+  const res = await post("/auth/line/start", { verifier, target: "web", ...opts.body }, opts.token);
+  if (res.status !== 200) return { res };
+  const state = new URL(res.data.url).searchParams.get("state");
+  return { res, state };
+};
+const lineCallback = async (state, code) => {
+  const r = await fetch(`${base}/api/mobile/v1/auth/line/callback?code=${encodeURIComponent(code)}&state=${encodeURIComponent(state)}`, { redirect: "manual" });
+  const loc = r.headers.get("location") ?? "";
+  return { status: r.status, loc, params: new URLSearchParams(loc.split("#")[1] ?? "") };
+};
+const lineId = Math.random().toString(36).slice(2, 10);
+
+check("line/start：缺少 verifier 回 400", (await post("/auth/line/start", {})).status === 400);
+check("line/start：帶無效 token 回 401", (await post("/auth/line/start", { verifier }, "bad.token")).status === 401);
+const bad = await fetch(`${base}/api/mobile/v1/auth/line/callback?code=x&state=forged`, { redirect: "manual" });
+check("line/callback：偽造 state 回 400", bad.status === 400);
+
+if (meta.data.lineLogin === "mock") {
+  const s1 = await startLine();
+  const page = await fetch(s1.res.data.url);
+  const html = await page.text();
+  check("line mock：授權頁列出測試帳號", page.status === 200 && html.includes("測試模式") && html.includes("code=mock."));
+
+  const cb = await lineCallback(s1.state, `mock.${lineId}.${encodeURIComponent("阿豪")}`);
+  check("line/callback：成功後導回 App 並帶 ticket", cb.status === 302 && cb.loc.includes("/app/auth-callback#") && cb.params.get("ticket"), cb.loc);
+  check("line/exchange：錯誤 verifier 回 401", (await post("/auth/line/exchange", { ticket: cb.params.get("ticket"), verifier: "x".repeat(48) })).status === 401);
+  const ex = await post("/auth/line/exchange", { ticket: cb.params.get("ticket"), verifier });
+  check("line/exchange：換到 token，帳號為 LINE 專屬", ex.status === 200 && ex.data.token && ex.data.account.name === "阿豪" && ex.data.account.lineLinked === true && ex.data.account.email === null && ex.data.account.hasPassword === false, JSON.stringify(ex.data));
+
+  const again = await lineCallback((await startLine()).state, `mock.${lineId}.${encodeURIComponent("阿豪")}`);
+  const ex2 = await post("/auth/line/exchange", { ticket: again.params.get("ticket"), verifier });
+  check("line：同一個 LINE 帳號再次登入是同一個帳號", ex2.data.account?.id === ex.data.account.id);
+
+  const cancelled = await fetch(`${base}/api/mobile/v1/auth/line/callback?error=access_denied&state=${encodeURIComponent((await startLine()).state)}`, { redirect: "manual" });
+  check("line/callback：使用者取消會帶錯誤導回", (cancelled.headers.get("location") ?? "").includes("#error="));
+
+  const lineToken = ex.data.token;
+  const lineJoin = await post("/sessions/s2/join", { contact: "LINE: line_user" }, lineToken);
+  check("join：LINE 登入的帳號可以報名", lineJoin.status === 200, JSON.stringify(lineJoin.data));
+
+  const lineEmail = `line-${Date.now()}@example.com`;
+  check("credentials：未登入回 401", (await post("/auth/credentials", { email: lineEmail, password })).status === 401);
+  check("credentials：密碼太短回 400", (await post("/auth/credentials", { email: lineEmail, password: "short" }, lineToken)).status === 400);
+  check("credentials：Email 已被註冊回 409", (await post("/auth/credentials", { email, password }, lineToken)).status === 409);
+  const added = await post("/auth/credentials", { email: lineEmail, password }, lineToken);
+  check("credentials：LINE 帳號加上 Email 登入", added.status === 200 && added.data.account.hasPassword === true && added.data.account.email === lineEmail, JSON.stringify(added.data));
+  const emailLogin = await post("/auth/login", { email: lineEmail, password });
+  check("login：同一個帳號可用 Email 登入", emailLogin.status === 200 && emailLogin.data.account.id === ex.data.account.id);
+  check("credentials：不能重複設定", (await post("/auth/credentials", { email: lineEmail, password }, lineToken)).status === 400);
+
+  // Email 帳號綁定 LINE
+  const linkId = Math.random().toString(36).slice(2, 10);
+  const sl = await startLine({ token });
+  const linked = await lineCallback(sl.state, `mock.${linkId}.${encodeURIComponent("綁定測試")}`);
+  const lex = await post("/auth/line/exchange", { ticket: linked.params.get("ticket"), verifier });
+  check("line 綁定：Email 帳號綁上 LINE 後帳號不變", lex.status === 200 && lex.data.account.email === email && lex.data.account.lineLinked === true, JSON.stringify(lex.data));
+  const viaLine = await lineCallback((await startLine()).state, `mock.${linkId}.${encodeURIComponent("綁定測試")}`);
+  const vex = await post("/auth/line/exchange", { ticket: viaLine.params.get("ticket"), verifier });
+  check("line 綁定：之後用 LINE 登入進到同一個帳號", vex.data.account?.id === lex.data.account.id);
+  const other = await lineCallback((await startLine({ token: lineToken })).state, `mock.${linkId}.${encodeURIComponent("綁定測試")}`);
+  check("line 綁定：LINE 已綁在其他帳號時回報錯誤", other.params.get("error")?.includes("已經綁定"), other.loc);
+}
+
 check("join：未登入回 401", (await post("/sessions/s1/join", { name: "X", contact: "LINE: x" })).status === 401);
 const badJoin = await post("/sessions/s1/join", { name: "", contact: "" }, token);
 check("join：缺少聯絡方式回 400", badJoin.status === 400);

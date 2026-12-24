@@ -24,6 +24,7 @@ interface Persisted {
 interface AppStateValue extends Persisted {
   ready: boolean;
   signIn: (result: AuthResult) => void;
+  updateAccount: (account: Account) => void;
   signOut: () => void;
   saveProfile: (profile: UserProfile) => void;
   addRegistration: (registration: Registration) => void;
@@ -72,15 +73,20 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...initial(), deviceId: s.deviceId, apiUrl: s.apiUrl }));
   }, []);
 
+  const updateAccount = useCallback((account: Account) => setState((s) => ({ ...s, account })), []);
+
   const signIn = useCallback((result: AuthResult) => {
     setAuthToken(result.token);
-    setState((s) => ({
-      ...s,
-      token: result.token,
-      account: result.account,
-      profile: result.profile,
-      registrations: [],
-    }));
+    setState((s) => {
+      const sameUser = s.account?.id === result.account.id;
+      return {
+        ...s,
+        token: result.token,
+        account: result.account,
+        profile: result.profile ?? (sameUser ? s.profile : null),
+        registrations: sameUser ? s.registrations : [],
+      };
+    });
   }, []);
 
   useEffect(() => {
@@ -130,8 +136,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   }, [state.deviceId]);
 
   const value = useMemo(
-    () => ({ ...state, ready, signIn, signOut, saveProfile, addRegistration, setApiUrl, reset }),
-    [state, ready, signIn, signOut, saveProfile, addRegistration, setApiUrl, reset]
+    () => ({ ...state, ready, signIn, updateAccount, signOut, saveProfile, addRegistration, setApiUrl, reset }),
+    [state, ready, signIn, updateAccount, signOut, saveProfile, addRegistration, setApiUrl, reset]
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

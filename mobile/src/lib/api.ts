@@ -106,6 +106,15 @@ export const api = {
   login: (body: { email: string; password: string }) =>
     request<AuthResult>("/auth/login", { method: "POST", body: JSON.stringify(body) }),
 
+  lineStart: (body: { verifier: string; target: "web" | "native" }) =>
+    request<{ url: string; provider: "line" | "mock" }>("/auth/line/start", { method: "POST", body: JSON.stringify(body) }),
+
+  lineExchange: (body: { ticket: string; verifier: string }) =>
+    request<AuthResult>("/auth/line/exchange", { method: "POST", body: JSON.stringify(body) }),
+
+  addEmailLogin: (body: { email: string; password: string }) =>
+    request<{ account: Account }>("/auth/credentials", { method: "POST", body: JSON.stringify(body) }),
+
   me: () => request<{ account: Account; profile: UserProfile | null }>("/auth/me"),
 
   saveProfile: (profile: UserProfile) =>
