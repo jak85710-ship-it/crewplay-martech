@@ -17,6 +17,8 @@ export interface Session {
   level: Level;
   price: number;
   spotsLeft: number;
+  /** Path of a photo on the server (use `photoUrl`), or null. */
+  photo: string | null;
   match: { score: number; reasons: string[] } | null;
 }
 

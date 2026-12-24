@@ -108,6 +108,10 @@ npm run typecheck
 npx expo export --platform web   # 確認可以打包
 ```
 
+## 球局照片
+
+球局卡片與詳情頁會顯示照片。照片放在網頁專案的 `public/venues/`，對應關係在 `src/lib/mobile/sessions.ts` 的 `SESSION_PHOTOS`（球局 id 對應圖片路徑），API 回傳的 `photo` 欄位是路徑，App 會接上伺服器位址顯示。沒有照片的球局不顯示圖片區塊。目前三張是從螢幕截圖裁出來的示意圖，正式上線請換成場館提供的原圖。
+
 ## 目前限制
 
 - 球局為示範資料（`src/lib/ai-acquisition/mock-data.ts`），尚未接真實球局庫存；報名只會建立後台名單，不會扣名額。

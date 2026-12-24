@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Tag } from "@/components/ui";
+import { SessionPhoto, Tag } from "@/components/ui";
 import { colors, radius, space } from "@/lib/theme";
 import { levelLabel } from "@/lib/options";
 import type { Session } from "@/lib/types";
@@ -22,6 +22,7 @@ export function SessionCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
     >
+      {session.photo && <SessionPhoto path={session.photo} label={session.venue} style={{ marginBottom: space.xs }} />}
       <View style={styles.header}>
         <Text style={styles.sport}>{session.sport}</Text>
         {score >= 60 && <Tag label={`匹配 ${score}`} />}

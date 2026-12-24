@@ -10,7 +10,7 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { Button, Card, ErrorState, SectionTitle, Tag } from "@/components/ui";
+import { Button, Card, ErrorState, SectionTitle, SessionPhoto, Tag } from "@/components/ui";
 import { api } from "@/lib/api";
 import { levelLabel } from "@/lib/options";
 import { colors, radius, space } from "@/lib/theme";
@@ -98,6 +98,7 @@ function SessionDetail() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {session.photo && <SessionPhoto path={session.photo} label={session.venue} />}
         <Text style={styles.sport}>{session.sport}</Text>
         <Text style={styles.title}>{session.venue}</Text>
 
@@ -125,7 +126,7 @@ function SessionDetail() {
           <Card style={styles.success}>
             <Text style={styles.successTitle}>已完成報名</Text>
             <Text style={styles.successText}>
-              你的報名資料已送到 CrewPlay 後台，主揪會透過你留的聯絡方式與你確認。
+              報名已送出，主揪會透過你留的聯絡方式與你確認。
             </Text>
             <Button label="查看我的球局" variant="secondary" onPress={() => router.push("/mine")} style={{ marginTop: space.md }} />
           </Card>

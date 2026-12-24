@@ -1,11 +1,8 @@
 import { extractProfile } from "@/lib/ai-acquisition/extract-profile";
 import { scoreIntent } from "@/lib/ai-acquisition/intent-score";
 import { LEVEL_LABEL, SLOT_LABEL } from "@/lib/ai-acquisition/labels";
-import { recommendFeatures, recommendSessions } from "@/lib/ai-acquisition/recommend";
+import { recommendSessions } from "@/lib/ai-acquisition/recommend";
 import type { Profile, Recommendation } from "@/lib/ai-acquisition/types";
-
-const SITE_URL =
-  process.env.NEXT_PUBLIC_CREWPLAY_SITE_URL ?? "https://www.crewplay.tw";
 
 export interface AssistantDefaults {
   sport?: Profile["sport"];
@@ -53,14 +50,13 @@ export function runAssistant(
   const base = { profile, intentScore: intent.score };
 
   if (profile.persona !== "player") {
-    const recommendations = recommendFeatures(profile);
     return {
       ...base,
-      reply: `了解，你是${profile.persona === "venue" ? "場館經營者" : "團主"}。管理球局、收費與場館需要使用網頁版後台，我先幫你整理適合的功能：`,
-      recommendations,
-      nextQuestion: null,
-      quickReplies: [],
-      webUrl: `${SITE_URL}/demo`,
+      reply: "這個 App 專門幫球友找球局、直接預約。想打球的話，告訴我你想打的運動、地區和方便的時段，我來幫你配對。",
+      recommendations: [],
+      nextQuestion: "你想打哪一種運動？",
+      quickReplies: ["羽球", "桌球", "籃球", "匹克球"],
+      webUrl: null,
     };
   }
 

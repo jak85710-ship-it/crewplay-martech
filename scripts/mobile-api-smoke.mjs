@@ -149,7 +149,12 @@ const turn1 = await post("/assistant", { text: "想找桌球", defaults: { city:
 check("assistant：偏好不足時追問", turn1.status === 200 && turn1.data.recommendations.length > 0 && turn1.data.nextQuestion, JSON.stringify(turn1.data).slice(0, 300));
 
 const b2b = await post("/assistant", { text: "我是羽球團主，常常缺人" });
-check("assistant：團主導向網頁版", b2b.data.webUrl && b2b.data.recommendations[0]?.kind === "feature");
+check("assistant：非球友的問題不導向後台，改回到找球局", !b2b.data.webUrl && b2b.data.recommendations.length === 0 && b2b.data.quickReplies.includes("羽球"), JSON.stringify(b2b.data));
+check("sessions：部分球局帶有照片路徑", all.data.sessions.some((s) => s.photo === "/venues/court.png") && all.data.sessions.some((s) => s.photo === null));
+for (const path of ["/venues/court.png", "/venues/club-logo.png", "/venues/flyer.png"]) {
+  const img = await fetch(`${base}${path}`);
+  check(`照片可公開讀取：${path}`, img.status === 200 && img.headers.get("content-type")?.startsWith("image/"));
+}
 
 const noSport = await post("/assistant", { text: "想找人一起打球" });
 check("assistant：未提運動時追問運動", noSport.data.quickReplies.includes("羽球"));

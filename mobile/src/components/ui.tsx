@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -8,6 +9,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
+import { photoUrl } from "@/lib/api";
 import { colors, radius, space } from "@/lib/theme";
 
 export function Button({
@@ -70,6 +72,14 @@ export function Chip({
   );
 }
 
+export function SessionPhoto({ path, label, style }: { path: string; label: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.photo, style]}>
+      <Image source={{ uri: photoUrl(path) }} style={styles.photoImage} resizeMode="cover" accessibilityLabel={`${label} 的照片`} />
+    </View>
+  );
+}
+
 export function Tag({ label, color = colors.skyDark }: { label: string; color?: string }) {
   return (
     <View style={[styles.tag, { backgroundColor: `${color}1a`, borderColor: `${color}55` }]}>
@@ -129,6 +139,16 @@ const textStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  photo: {
+    width: "100%",
+    aspectRatio: 1.75,
+    borderRadius: radius.md,
+    overflow: "hidden",
+    backgroundColor: "#fff",
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  photoImage: { width: "100%", height: "100%" },
   button: {
     minHeight: 46,
     borderRadius: radius.md,

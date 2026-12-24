@@ -37,6 +37,8 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
+export const photoUrl = (path: string) => `${baseUrl}${path}`;
+
 export function getApiBaseUrl() {
   return baseUrl;
 }

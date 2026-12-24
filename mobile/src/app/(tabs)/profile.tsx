@@ -138,21 +138,15 @@ export default function Profile() {
         </Card>
       </View>
 
-      <View>
-        <SectionTitle>網頁版</SectionTitle>
-        <Card style={{ gap: space.sm }}>
-          <Text style={styles.muted}>
-            球局、報名與名單都與網頁版後台同步。團主與場館的完整管理功能請使用網頁版。
-          </Text>
-          <Button
-            label="開啟 CrewPlay 網頁版"
-            onPress={() => void Linking.openURL(meta?.webUrl ?? "https://www.crewplay.tw")}
-          />
-          {meta?.lineOaUrl ? (
+      {meta?.lineOaUrl ? (
+        <View>
+          <SectionTitle>需要協助？</SectionTitle>
+          <Card style={{ gap: space.sm }}>
+            <Text style={styles.muted}>報名、付款或球局問題，都可以透過 LINE 官方帳號詢問。</Text>
             <Button label="加入 LINE 官方帳號" variant="secondary" onPress={() => void Linking.openURL(meta.lineOaUrl!)} />
-          ) : null}
-        </Card>
-      </View>
+          </Card>
+        </View>
+      ) : null}
 
       <View>
         <SectionTitle>伺服器連線</SectionTitle>

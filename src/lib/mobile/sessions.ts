@@ -3,8 +3,17 @@ import { scoreSession, type SessionPrefs } from "@/lib/ai-acquisition/recommend"
 import type { Day, Level, Slot, Sport } from "@/lib/ai-acquisition/types";
 
 export interface SessionDto extends MockSession {
+  /** Path under the site root (public/venues), or null when the session has no photo. */
+  photo: string | null;
   match: { score: number; reasons: string[] } | null;
 }
+
+// Photos shown on the app's session cards. Replace with per-venue uploads once venues are managed in the back office.
+const SESSION_PHOTOS: Record<string, string> = {
+  s1: "/venues/court.png",
+  s2: "/venues/club-logo.png",
+  s3: "/venues/flyer.png",
+};
 
 export interface SessionQuery {
   sport?: Sport;
@@ -15,9 +24,10 @@ export interface SessionQuery {
 }
 
 export function toDto(session: MockSession, prefs?: SessionPrefs): SessionDto {
-  if (!prefs) return { ...session, match: null };
+  const photo = SESSION_PHOTOS[session.id] ?? null;
+  if (!prefs) return { ...session, photo, match: null };
   const { score, reasons } = scoreSession(session, prefs);
-  return { ...session, match: { score: Math.min(100, score), reasons } };
+  return { ...session, photo, match: { score: Math.min(100, score), reasons } };
 }
 
 export function listSessions(query: SessionQuery): SessionDto[] {
