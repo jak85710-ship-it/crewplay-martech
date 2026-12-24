@@ -135,6 +135,29 @@ if (meta.data.lineLogin === "mock") {
   check("line 綁定：LINE 已綁在其他帳號時回報錯誤", other.params.get("error")?.includes("已經綁定"), other.loc);
 }
 
+// ── 後台人員用網頁版的 Email 與密碼登入 App（需以 STAFF_AUTH_MOCK_USERS="email:password" 啟動 dev server）──
+const staffMock = (process.env.STAFF_AUTH_MOCK_USERS ?? "").split(",")[0].trim().split(":");
+if (staffMock.length === 2 && staffMock[0]) {
+  const [staffEmail, staffPassword] = staffMock;
+  const pre = await post("/auth/register", { email: staffEmail, password: "attacker-pass-1", name: "搶先註冊" });
+  const staffLogin1 = await post("/auth/login", { email: staffEmail, password: staffPassword });
+  check("staff：網頁版密碼可登入 App，並標記為後台帳號", staffLogin1.status === 200 && staffLogin1.data.account.staff === true && staffLogin1.data.account.email === staffEmail && staffLogin1.data.account.hasPassword === false, JSON.stringify(staffLogin1.data));
+  if (pre.status === 201) {
+    check("staff：搶先用同 Email 註冊的帳號被取代，舊 token 失效", (await me(pre.data.token)).status === 401);
+    check("staff：搶先註冊者的密碼不能再登入", (await post("/auth/login", { email: staffEmail, password: "attacker-pass-1" })).status === 401);
+  } else {
+    check("staff：Email 已屬於後台帳號時不能被球友註冊", pre.status === 409);
+  }
+  const staffLogin2 = await post("/auth/login", { email: staffEmail, password: staffPassword });
+  check("staff：再次登入是同一個帳號", staffLogin2.data.account?.id === staffLogin1.data.account.id);
+  check("staff：錯誤密碼回 401", (await post("/auth/login", { email: staffEmail, password: "wrong-password" })).status === 401);
+  check("staff：後台帳號不能另設 App 密碼", (await post("/auth/credentials", { email: "x@example.com", password }, staffLogin1.data.token)).status === 400);
+  const staffJoin = await post("/sessions/s3/join", { contact: "LINE: staff" }, staffLogin1.data.token);
+  check("staff：後台帳號可以報名", staffJoin.status === 200, JSON.stringify(staffJoin.data));
+} else {
+  console.log("SKIP  staff 登入測試（未設定 STAFF_AUTH_MOCK_USERS）");
+}
+
 check("join：未登入回 401", (await post("/sessions/s1/join", { name: "X", contact: "LINE: x" })).status === 401);
 const badJoin = await post("/sessions/s1/join", { name: "", contact: "" }, token);
 check("join：缺少聯絡方式回 400", badJoin.status === 400);

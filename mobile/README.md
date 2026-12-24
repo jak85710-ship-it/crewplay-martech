@@ -81,6 +81,18 @@ App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設�
 - 流程是 OAuth 2.0 / OpenID Connect：伺服器產生簽章的 state，LINE 回呼 `/api/mobile/v1/auth/line/callback`，伺服器用授權碼換 id_token 並驗證（含 nonce），再導回 App 並帶一張 2 分鐘有效的 ticket。ticket 要搭配 App 一開始產生、只存在該裝置的 verifier 才能換成登入 token，所以別人拿到你的回呼網址也無法登入。回呼網址是由伺服器固定組出來的，沒有開放轉址的風險。
 - 網頁版會離開 App 到 LINE 再回到 `/app/auth-callback`；手機版用系統瀏覽器視窗（`expo-web-browser`），回到 `crewplay://auth-callback`。
 
+## 後台人員用同一組帳號登入
+
+CrewPlay 後台人員（在 Supabase Authentication > Users 建立的帳號）可以直接用網頁版的 Email 與密碼登入 App，不用另外註冊。
+
+- 登入時先比對 App 自己的帳號；找不到或密碼不符時，才用同一組 Email 與密碼向 Supabase Auth 驗證。驗證用的是一個不存 session 的暫時連線，所以不會順便登入網頁版。
+- 通過後會建立（或找到）一個連著該 Supabase 使用者的 App 帳號（`app_users.supabase_user_id`），「我的 > 登入方式」會顯示「後台帳號」。之後換密碼只要在網頁版改，App 立刻跟著用新密碼。
+- **這是單向的：球友帳號不會進 Supabase，所以球友仍然進不了後台。**
+- 如果有人先用同一個 Email 在 App 註冊（App 不驗證 Email），等後台人員第一次登入時，那個搶先註冊的帳號會被刪除並由後台帳號取代，原本發出的登入憑證也會失效，避免搶先註冊的人保有進入後台人員帳號的途徑。
+- 後台帳號不能在 App 另外設定密碼，也可以綁定 LINE。
+- 需要在 Supabase 執行 `supabase/migrations/008_app_users_staff.sql`。不需要新的環境變數，用的是網站原本的 `NEXT_PUBLIC_SUPABASE_URL` 與 `NEXT_PUBLIC_SUPABASE_ANON_KEY`。
+- 本機沒有 Supabase 時，可以用 `STAFF_AUTH_MOCK_USERS="staff@crewplay.test:密碼"` 啟動 dev server 來模擬（只在非正式環境有效），`npm run mobile:smoke` 會跟著跑這組測試。
+
 ### 申請與設定
 
 1. 到 [LINE Developers](https://developers.line.biz/console/) 建立 Provider，再建立 **LINE Login** 頻道（Channel type 選 LINE Login，App types 勾 Web app）。

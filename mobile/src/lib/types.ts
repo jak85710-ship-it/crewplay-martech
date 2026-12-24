@@ -75,6 +75,8 @@ export interface Account {
   name: string;
   lineLinked: boolean;
   hasPassword: boolean;
+  /** Signed in with the web back-office Email and password. */
+  staff: boolean;
 }
 
 export interface AuthResult {
