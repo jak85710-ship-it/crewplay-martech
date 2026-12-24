@@ -1,0 +1,86 @@
+import type {
+  AssistantReply,
+  Meta,
+  Session,
+  UserProfile,
+} from "@/lib/types";
+
+export const DEFAULT_API_URL =
+  process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+
+let baseUrl = DEFAULT_API_URL;
+
+export function setApiBaseUrl(url: string) {
+  baseUrl = url.trim().replace(/\/+$/, "") || DEFAULT_API_URL;
+}
+
+export function getApiBaseUrl() {
+  return baseUrl;
+}
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status?: number) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const res = await fetch(`${baseUrl}/api/mobile/v1${path}`, {
+      ...init,
+      signal: controller.signal,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new ApiError(data?.error ?? `伺服器錯誤（${res.status}）`, res.status);
+    }
+    return data as T;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    throw new ApiError("無法連線到伺服器，請確認網路與伺服器位址");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function prefsQuery(profile: UserProfile | null): URLSearchParams {
+  const params = new URLSearchParams();
+  if (!profile) return params;
+  params.set("pSport", profile.sport);
+  params.set("pCity", profile.city);
+  params.set("pLevel", profile.level);
+  if (profile.days.length) params.set("pDays", profile.days.join(","));
+  if (profile.slots.length) params.set("pSlots", profile.slots.join(","));
+  if (profile.budgetMax !== null) params.set("pBudget", String(profile.budgetMax));
+  return params;
+}
+
+export const api = {
+  meta: () => request<Meta>("/meta"),
+
+  sessions: (filters: { sport?: string; day?: string; q?: string }, profile: UserProfile | null) => {
+    const params = prefsQuery(profile);
+    if (filters.sport) params.set("sport", filters.sport);
+    if (filters.day) params.set("day", filters.day);
+    if (filters.q?.trim()) params.set("q", filters.q.trim());
+    return request<{ sessions: Session[]; total: number }>(`/sessions?${params}`);
+  },
+
+  session: (id: string, profile: UserProfile | null) =>
+    request<{ session: Session }>(`/sessions/${id}?${prefsQuery(profile)}`),
+
+  join: (
+    id: string,
+    body: { name: string; contact: string; note?: string; deviceId: string }
+  ) =>
+    request<{
+      registration: { id: string; status: "confirmed"; createdAt: string };
+      session: Session;
+    }>(`/sessions/${id}/join`, { method: "POST", body: JSON.stringify(body) }),
+
+  assistant: (body: { text: string; history: string[]; defaults: unknown }) =>
+    request<AssistantReply>("/assistant", { method: "POST", body: JSON.stringify(body) }),
+};

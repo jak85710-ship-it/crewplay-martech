@@ -9,6 +9,7 @@ CrewPlay 內部行銷營運輔助系統 (MVP)，協助 FB/IG 社群行銷、轉�
 | **M1** | AAR 社群行銷 & CRM 看板（CRUD + 拖曳 Kanban + AAR 關聯） | ✅ |
 | **M2** | B2B Demo 沙盒 + ROI 計算機（依運動類型動態資料） | ✅ |
 | **M3** | 線下 QR Code 追蹤 + UTM 參數 + PNG 下載 | ✅ |
+| **Mobile** | 球友手機 App（Expo），見 [`mobile/README.md`](mobile/README.md)；報名會寫入名單漏斗 | ✅ |
 | **Auth** | Supabase Email 登入（設定 Supabase 後自動啟用） | ✅ |
 
 ## Supabase 連線後必做
