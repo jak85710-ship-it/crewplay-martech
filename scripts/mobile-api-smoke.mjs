@@ -157,6 +157,20 @@ if (meta.data.lineLogin === "mock") {
   const lt = (await post("/auth/line/exchange", { ticket: (await lineCallback((await startLine()).state, `mock.${lineDelId}.x`)).params.get("ticket"), verifier })).data.token;
   check("delete：LINE 專屬帳號不需密碼即可刪除", (await del(lt)).status === 200 && (await me(lt)).status === 401);
 }
+// ── Sign in with Apple（開發模式用 mock token）──
+const appleId = Math.random().toString(36).slice(2, 10);
+const apple1 = await post("/auth/apple", { identityToken: `mock-apple.${appleId}`, fullName: "蘋果球友" });
+check("apple：首次登入建立帳號", apple1.status === 200 && apple1.data.account.appleLinked === true && apple1.data.account.email === null);
+const apple2 = await post("/auth/apple", { identityToken: `mock-apple.${appleId}` });
+check("apple：同一個 Apple 帳號登入回到同一個帳號", apple2.status === 200 && apple2.data.account.id === apple1.data.account.id);
+const apple3 = await post("/auth/apple", { identityToken: `mock-apple.${appleId}x` });
+check("apple：不同 Apple 帳號是不同使用者", apple3.status === 200 && apple3.data.account.id !== apple1.data.account.id);
+check("apple：token 可用於 /auth/me", (await me(apple1.data.token)).status === 200);
+check("apple：偽造 token 回 401", (await post("/auth/apple", { identityToken: "aaa.bbb.ccc" })).status === 401);
+check("apple：缺少 token 回 400", (await post("/auth/apple", {})).status === 400);
+check("apple：帳號可刪除且不需密碼", (await del(apple1.data.token)).status === 200 && (await me(apple1.data.token)).status === 401);
+await del(apple3.data.token);
+
 for (const path of ["/privacy", "/terms", "/account-deletion"]) {
   const page = await fetch(`${base}${path}`, { redirect: "manual" });
   check(`法律頁面可公開讀取：${path}`, page.status === 200 && (await page.text()).includes("CrewPlay"));

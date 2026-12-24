@@ -92,7 +92,7 @@ export default function Profile() {
     <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
       <Card style={{ gap: space.sm }}>
         <Text style={styles.name}>{profile.name}</Text>
-        <Text style={styles.muted}>登入帳號：{account?.email ?? "LINE 登入"}</Text>
+        <Text style={styles.muted}>登入帳號：{account?.email ?? (account?.appleLinked ? "Apple 登入" : "LINE 登入")}</Text>
         <Text style={styles.muted}>報名聯絡方式：{profile.contact || "尚未填寫"}</Text>
         <View style={styles.tags}>
           <Tag label={profile.sport} />
@@ -147,6 +147,12 @@ export default function Profile() {
                 disabled={newEmail.trim().length < 4 || newPassword.length < 8}
               />
             </>
+          )}
+          {account?.appleLinked && (
+            <View style={styles.methodRow}>
+              <Text style={styles.methodName}>Apple</Text>
+              <Tag label="已綁定" color={colors.success} />
+            </View>
           )}
           {account?.lineLinked && (
             <View style={styles.methodRow}>

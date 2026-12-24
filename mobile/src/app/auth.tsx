@@ -4,6 +4,8 @@ import { Image, KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet,
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip } from "@/components/ui";
 import { api, legalUrl } from "@/lib/api";
+import * as AppleAuthentication from "expo-apple-authentication";
+import { isAppleLoginAvailable, startAppleLogin } from "@/lib/apple-login";
 import { startLineLogin } from "@/lib/line-login";
 import { colors, radius, space } from "@/lib/theme";
 import { useAppState } from "@/state/app-state";
@@ -20,6 +22,29 @@ export default function Auth() {
   const [loading, setLoading] = useState(false);
   const [lineMode, setLineMode] = useState<"line" | "mock" | null>(null);
   const [lineLoading, setLineLoading] = useState(false);
+
+  const [appleAvailable, setAppleAvailable] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
+
+  useEffect(() => {
+    if (Platform.OS === "ios") void isAppleLoginAvailable().then(setAppleAvailable);
+  }, []);
+
+  const loginWithApple = async () => {
+    setError(null);
+    setAppleLoading(true);
+    try {
+      const result = await startAppleLogin();
+      if (result) {
+        signIn(result);
+        router.replace(result.profile ? "/" : "/onboarding");
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Apple 登入失敗，請稍後再試");
+    } finally {
+      setAppleLoading(false);
+    }
+  };
 
   useEffect(() => {
     api.meta().then((m) => setLineMode(m.lineLogin)).catch(() => setLineMode(null));
@@ -70,9 +95,22 @@ export default function Auth() {
             <Text style={styles.tagline}>找到適合你的球局，一起組隊開打</Text>
           </View>
 
-          {lineMode && (
+          {(lineMode || appleAvailable) && (
             <>
-              <Button label="使用 LINE 登入" onPress={() => void loginWithLine()} loading={lineLoading} style={styles.line} />
+              {appleAvailable && (
+                <AppleAuthentication.AppleAuthenticationButton
+                  buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                  buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
+                  cornerRadius={radius.md}
+                  style={[styles.apple, appleLoading && { opacity: 0.6 }]}
+                  onPress={() => {
+                    if (!appleLoading) void loginWithApple();
+                  }}
+                />
+              )}
+              {lineMode && (
+                <Button label="使用 LINE 登入" onPress={() => void loginWithLine()} loading={lineLoading} style={styles.line} />
+              )}
               {lineMode === "mock" && <Text style={styles.hint}>測試模式：尚未設定 LINE 頻道，會使用模擬的授權畫面</Text>}
               <View style={styles.divider}>
                 <View style={styles.rule} />
@@ -175,6 +213,7 @@ const styles = StyleSheet.create({
   rule: { flex: 1, height: 1, backgroundColor: colors.border },
   dividerText: { color: colors.muted, fontSize: 12 },
   error: { color: colors.danger, marginTop: space.md },
+  apple: { height: 48, width: "100%" },
   link: { color: colors.navy2, textDecorationLine: "underline" },
   hint: { textAlign: "center", color: colors.muted, fontSize: 12, marginTop: space.md },
 });

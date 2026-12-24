@@ -16,7 +16,7 @@ App 本身已備好上架所需的設定（圖示、啟動畫面、版本號、E
 
 正式站需要有一個固定的 https 網址（下稱 `https://api.crewplay.tw`，請換成你的網域），並設定：
 
-- `SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_SUPABASE_URL`：並已執行 `supabase/migrations/006_app_users.sql`、`007_app_users_line.sql`。
+- `SUPABASE_SERVICE_ROLE_KEY`、`NEXT_PUBLIC_SUPABASE_URL`：並已執行 `supabase/migrations/006_app_users.sql`、`007_app_users_line.sql`、`008_app_users_apple.sql`。
 - `MOBILE_AUTH_SECRET`：至少 32 字元的隨機字串（`openssl rand -base64 48`）。正式環境沒設定時，註冊與登入會回 503。
 - `LINE_LOGIN_CHANNEL_ID`、`LINE_LOGIN_CHANNEL_SECRET`：若要開放 LINE 登入（設定步驟見 `README.md`）。
 - `NEXT_PUBLIC_CREWPLAY_SUPPORT_EMAIL`：客服信箱，會顯示在隱私權政策、服務條款與刪除帳號頁。
@@ -52,7 +52,9 @@ eas submit --platform android --profile production
 
 ## 4. 審核前必須處理的事
 
-- **Apple 4.8（登入服務）**：App 提供 LINE 這類第三方登入，同時又提供 Email 登入。Apple 目前要求第三方登入之外必須再提供隱私保護的登入選項，自家的 Email 與密碼註冊只收 Email 與名字、不追蹤，**有機會**被視為符合，但不保證，審核員的判斷不一定一致。若被退件，需要加入 Sign in with Apple。
+- **Apple 4.8（登入服務）**：已加入 Sign in with Apple（iOS 登入頁最上方的黑色按鈕，Android 與網頁版不顯示）。送審前請到 Apple Developer 的 Identifiers 為 `tw.crewplay.app` 開啟 Sign in with Apple 能力；用 EAS 打包時會自動處理。正式站可用 `APPLE_BUNDLE_ID` 覆寫驗證的 bundle id（預設 `tw.crewplay.app`）。
+- **Apple 帳號刪除與權杖撤銷**：Apple 要求刪除使用 Sign in with Apple 建立的帳號時，同時撤銷 Apple 的授權（`appleid.apple.com/auth/revoke`）。目前刪除帳號只會刪除我們的資料，尚未呼叫撤銷，因為這需要你在 Apple Developer 建立 Sign in with Apple 的金鑰（.p8、Key ID、Team ID）。取得後需要補上這一步，否則可能在審核時被要求補做。
+- **Apple 登入尚未在實機測試**：伺服器端的簽章、發行者、audience、到期驗證已用本機產生的金鑰測過（`node --experimental-strip-types scripts/apple-token-test.mjs`），但需要 EAS 打出的 iOS 開發版或 TestFlight 版在實機走一次。
 - **帳號刪除**：App 內已有「我的 → 刪除帳號」，網頁說明頁為 `/account-deletion`（Google Play 資料安全表單需要填這個網址）。
 - **隱私權政策網址**：`https://<正式網域>/privacy`（兩家商店都要填）。
 - **審核員測試帳號**：請先建立一組 Email 與密碼帳號，填在 App Store Connect 的「App 審核資訊」與 Play Console 的「App 存取權」。不要只給 LINE 登入。
@@ -84,7 +86,7 @@ CrewPlay 讓你用幾個簡單的偏好，找到適合你的運動球局。
 - 球局頁面清楚列出時間、場地、費用與剩餘名額
 - 一鍵報名，主揪會用你留的聯絡方式與你確認
 - AI 助理用對話幫你挑選球局
-- 支援 LINE 或 Email 登入
+- 支援 Apple、LINE 或 Email 登入
 
 支援羽球、桌球、籃球與匹克球。
 
@@ -94,7 +96,7 @@ CrewPlay 讓你用幾個簡單的偏好，找到適合你的運動球局。
 | --- | --- | --- | --- |
 | 姓名（暱稱） | 是 | 帳號管理、App 功能 | 是，報名時提供給主揪 |
 | Email | 是 | 帳號管理 | 否 |
-| 使用者 ID（LINE 識別碼、裝置編號） | 是 | 帳號管理、防止濫用 | 否 |
+| 使用者 ID（Apple / LINE 識別碼、裝置編號） | 是 | 帳號管理、防止濫用 | 否 |
 | 電話或其他聯絡方式 | 是（使用者自行填寫） | App 功能 | 是，報名時提供給主揪 |
 | 精確或大概位置 | 否 | | |
 | 付款資訊 | 否 | | |

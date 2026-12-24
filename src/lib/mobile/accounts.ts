@@ -7,6 +7,7 @@ export interface AppUser {
   email: string | null;
   passwordHash: string | null;
   lineUserId: string | null;
+  appleUserId: string | null;
   name: string;
   profile: Record<string, unknown> | null;
   createdAt: string;
@@ -14,13 +15,15 @@ export interface AppUser {
 
 export class DuplicateEmailError extends Error {}
 export class LineAlreadyLinkedError extends Error {}
+export class AppleAlreadyLinkedError extends Error {}
 
 export type NewAppUser = Pick<AppUser, "name"> &
-  Partial<Pick<AppUser, "email" | "passwordHash" | "lineUserId">>;
+  Partial<Pick<AppUser, "email" | "passwordHash" | "lineUserId" | "appleUserId">>;
 
 interface AccountStore {
   findByEmail(email: string): Promise<AppUser | null>;
   findByLineId(lineUserId: string): Promise<AppUser | null>;
+  findByAppleId(appleUserId: string): Promise<AppUser | null>;
   findById(id: string): Promise<AppUser | null>;
   deleteById(id: string): Promise<void>;
   create(user: NewAppUser): Promise<AppUser>;
@@ -34,6 +37,7 @@ interface Row {
   email: string | null;
   password_hash: string | null;
   line_user_id: string | null;
+  apple_user_id: string | null;
   name: string;
   profile: Record<string, unknown> | null;
   created_at: string;
@@ -44,6 +48,7 @@ const fromRow = (r: Row): AppUser => ({
   email: r.email,
   passwordHash: r.password_hash,
   lineUserId: r.line_user_id,
+  appleUserId: r.apple_user_id,
   name: r.name,
   profile: r.profile,
   createdAt: r.created_at,
@@ -51,6 +56,7 @@ const fromRow = (r: Row): AppUser => ({
 
 function mapUniqueViolation(error: { code?: string; message: string }): Error {
   if (error.code !== "23505") return new Error(error.message);
+  if (error.message.includes("apple_user_id")) return new AppleAlreadyLinkedError();
   return error.message.includes("line_user_id") ? new LineAlreadyLinkedError() : new DuplicateEmailError();
 }
 
@@ -69,6 +75,11 @@ function supabaseStore(url: string, serviceKey: string): AccountStore {
       if (error) throw new Error(error.message);
       return data ? fromRow(data as Row) : null;
     },
+    async findByAppleId(appleUserId) {
+      const { data, error } = await table().select("*").eq("apple_user_id", appleUserId).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data ? fromRow(data as Row) : null;
+    },
     async findById(id) {
       const { data, error } = await table().select("*").eq("id", id).maybeSingle();
       if (error) throw new Error(error.message);
@@ -84,6 +95,7 @@ function supabaseStore(url: string, serviceKey: string): AccountStore {
           email: user.email ?? null,
           password_hash: user.passwordHash ?? null,
           line_user_id: user.lineUserId ?? null,
+          apple_user_id: user.appleUserId ?? null,
           name: user.name,
         })
         .select("*")
@@ -128,6 +140,9 @@ const localStore: AccountStore = {
   async findByLineId(lineUserId) {
     return (await readFile()).find((u) => u.lineUserId === lineUserId) ?? null;
   },
+  async findByAppleId(appleUserId) {
+    return (await readFile()).find((u) => u.appleUserId === appleUserId) ?? null;
+  },
   async findById(id) {
     return (await readFile()).find((u) => u.id === id) ?? null;
   },
@@ -138,11 +153,13 @@ const localStore: AccountStore = {
     const users = await readFile();
     if (user.email && users.some((u) => u.email === user.email)) throw new DuplicateEmailError();
     if (user.lineUserId && users.some((u) => u.lineUserId === user.lineUserId)) throw new LineAlreadyLinkedError();
+    if (user.appleUserId && users.some((u) => u.appleUserId === user.appleUserId)) throw new AppleAlreadyLinkedError();
     const created: AppUser = {
       name: user.name,
       email: user.email ?? null,
       passwordHash: user.passwordHash ?? null,
       lineUserId: user.lineUserId ?? null,
+      appleUserId: user.appleUserId ?? null,
       id: crypto.randomUUID(),
       profile: null,
       createdAt: new Date().toISOString(),

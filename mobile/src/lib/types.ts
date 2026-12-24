@@ -76,6 +76,7 @@ export interface Account {
   email: string | null;
   name: string;
   lineLinked: boolean;
+  appleLinked: boolean;
   hasPassword: boolean;
 }
 

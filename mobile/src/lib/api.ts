@@ -116,6 +116,9 @@ export const api = {
   lineExchange: (body: { ticket: string; verifier: string }) =>
     request<AuthResult>("/auth/line/exchange", { method: "POST", body: JSON.stringify(body) }),
 
+  appleLogin: (body: { identityToken: string; fullName?: string }) =>
+    request<AuthResult>("/auth/apple", { method: "POST", body: JSON.stringify(body) }),
+
   addEmailLogin: (body: { email: string; password: string }) =>
     request<{ account: Account }>("/auth/credentials", { method: "POST", body: JSON.stringify(body) }),
 

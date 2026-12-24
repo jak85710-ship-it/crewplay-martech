@@ -15,6 +15,7 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>帳號資料：暱稱、Email 與加密後的密碼（我們不會儲存或看到你的原始密碼）。</li>
           <li>LINE 登入：若你使用 LINE 登入，我們會取得你的 LINE 使用者識別碼與顯示名稱，用來辨識你的帳號。我們不會取得你的 LINE 好友或聊天內容。</li>
+          <li>Apple 登入：若你使用 Sign in with Apple，我們只會取得 Apple 提供的使用者識別碼與你同意分享的姓名，不會要求你的 Email。</li>
           <li>運動偏好：你設定的運動項目、地區、程度、方便的日子與時段、預算。</li>
           <li>報名資料：你報名球局時填寫的姓名、聯絡方式與備註，以及你報名的球局。</li>
           <li>裝置識別碼：App 會產生一組隨機的裝置編號，用於防止濫用，並附在報名紀錄中，它無法用來辨識你的真實身分。</li>
@@ -38,7 +39,7 @@ export default function PrivacyPage() {
           你報名某個球局時，你填寫的姓名、聯絡方式與備註會提供給該球局的主揪或場館，讓他們與你聯絡。除此之外，我們不會出售你的個人資料，也不會為了廣告提供給第三方。
         </p>
         <p className="mt-2">
-          我們使用以下服務供應商協助營運，它們只依我們的指示處理資料：資料庫與帳號儲存（Supabase）、網站與 API 主機（Netlify）、登入驗證（LINE，僅在你選擇 LINE 登入時）。
+          我們使用以下服務供應商協助營運，它們只依我們的指示處理資料：資料庫與帳號儲存（Supabase）、網站與 API 主機（Netlify）、登入驗證（Apple 或 LINE，僅在你選擇該方式登入時）。
         </p>
       </section>
 

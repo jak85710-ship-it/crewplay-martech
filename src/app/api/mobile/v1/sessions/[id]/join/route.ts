@@ -50,7 +50,7 @@ export async function POST(
       notes: [
         `[App 報名] ${session.venue}｜${session.day} ${session.timeLabel}｜${session.price} 元`,
         note && `備註：${note}`,
-        `帳號：${user.email ?? "LINE 登入"}`,
+        `帳號：${user.email ?? (user.appleUserId ? "Apple 登入" : "LINE 登入")}`,
         `裝置：${deviceId}`,
       ]
         .filter(Boolean)

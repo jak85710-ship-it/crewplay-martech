@@ -71,6 +71,7 @@ export const publicAccount = (user: AppUser) => ({
   email: user.email,
   name: user.name,
   lineLinked: Boolean(user.lineUserId),
+  appleLinked: Boolean(user.appleUserId),
   hasPassword: Boolean(user.passwordHash),
 });
 
