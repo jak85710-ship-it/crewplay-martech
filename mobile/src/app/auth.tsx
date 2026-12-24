@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -65,6 +65,7 @@ export default function Auth() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.hero}>
+            <Image source={require("../../assets/logo.png")} style={styles.logo} resizeMode="contain" accessibilityLabel="CrewPlay" />
             <Text style={styles.brand}>CrewPlay</Text>
             <Text style={styles.tagline}>找到適合你的球局，一起組隊開打</Text>
           </View>
@@ -149,7 +150,8 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.xl, gap: space.sm, flexGrow: 1, justifyContent: "center" },
   hero: { alignItems: "center", marginBottom: space.xl, gap: space.xs },
-  brand: { fontSize: 34, fontWeight: "900", color: colors.navy },
+  logo: { width: 112, height: 112 },
+  brand: { fontSize: 28, fontWeight: "900", color: colors.navy },
   tagline: { fontSize: 14, color: colors.muted },
   modes: { flexDirection: "row", gap: space.sm, marginBottom: space.md, justifyContent: "center" },
   label: { fontSize: 13, fontWeight: "700", color: colors.navy, marginTop: space.sm },
