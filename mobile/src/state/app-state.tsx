@@ -55,6 +55,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       .then((raw) => {
         if (raw) {
           const saved = { ...initial(), ...(JSON.parse(raw) as Partial<Persisted>) };
+          // Release builds always use the built-in server address; only dev builds can override it.
+          if (!__DEV__) saved.apiUrl = DEFAULT_API_URL;
           setApiBaseUrl(saved.apiUrl);
           setAuthToken(saved.token);
           setState(saved);

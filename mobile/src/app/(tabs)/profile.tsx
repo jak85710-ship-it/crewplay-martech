@@ -148,27 +148,29 @@ export default function Profile() {
         </View>
       ) : null}
 
-      <View>
-        <SectionTitle>伺服器連線</SectionTitle>
-        <Card style={{ gap: space.sm }}>
-          <Text style={styles.muted}>
-            目前：{getApiBaseUrl()}
-            {Platform.OS === "android" ? "（Android 模擬器請用 http://10.0.2.2:3000）" : ""}
-          </Text>
-          <TextInput
-            value={url}
-            onChangeText={setUrl}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            style={styles.input}
-            placeholder="http://192.168.1.20:3000"
-            accessibilityLabel="伺服器位址"
-          />
-          <Button label="儲存並測試連線" variant="secondary" onPress={() => void test()} loading={testing} />
-          {status && <Text style={{ color: status.ok ? colors.success : colors.danger, fontSize: 13 }}>{status.text}</Text>}
-        </Card>
-      </View>
+      {__DEV__ && (
+        <View>
+          <SectionTitle>伺服器連線</SectionTitle>
+          <Card style={{ gap: space.sm }}>
+            <Text style={styles.muted}>
+              目前：{getApiBaseUrl()}
+              {Platform.OS === "android" ? "（Android 模擬器請用 http://10.0.2.2:3000）" : ""}
+            </Text>
+            <TextInput
+              value={url}
+              onChangeText={setUrl}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              style={styles.input}
+              placeholder="http://192.168.1.20:3000"
+              accessibilityLabel="伺服器位址"
+            />
+            <Button label="儲存並測試連線" variant="secondary" onPress={() => void test()} loading={testing} />
+            {status && <Text style={{ color: status.ok ? colors.success : colors.danger, fontSize: 13 }}>{status.text}</Text>}
+          </Card>
+        </View>
+      )}
 
       <Button
         label="登出"
