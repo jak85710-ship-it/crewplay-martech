@@ -10,7 +10,6 @@ export async function POST(request: NextRequest) {
   try {
     const user = await getAuthUser(request);
     if (!user) return mobileError("請先登入", 401);
-    if (user.supabaseUserId) return mobileError("後台帳號請使用網頁版的 Email 與密碼登入");
     if (user.passwordHash) return mobileError("這個帳號已經設定過 Email 登入");
 
     const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;

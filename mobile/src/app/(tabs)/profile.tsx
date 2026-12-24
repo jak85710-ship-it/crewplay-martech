@@ -95,17 +95,9 @@ export default function Profile() {
         <Card style={{ gap: space.sm }}>
           <View style={styles.methodRow}>
             <Text style={styles.methodName}>Email 與密碼</Text>
-            <Tag
-              label={account?.staff ? "後台帳號" : account?.hasPassword ? account.email ?? "已設定" : "未設定"}
-              color={account?.staff || account?.hasPassword ? colors.success : colors.muted}
-            />
+            <Tag label={account?.hasPassword ? account.email ?? "已設定" : "未設定"} color={account?.hasPassword ? colors.success : colors.muted} />
           </View>
-          {account?.staff && (
-            <Text style={styles.muted}>
-              {account.email}，與網頁版後台使用同一組 Email 與密碼。要改密碼請在網頁版操作。
-            </Text>
-          )}
-          {account && !account.hasPassword && !account.staff && (
+          {account && !account.hasPassword && (
             <>
               <TextInput
                 value={newEmail}

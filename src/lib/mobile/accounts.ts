@@ -7,8 +7,6 @@ export interface AppUser {
   email: string | null;
   passwordHash: string | null;
   lineUserId: string | null;
-  /** Set when the account belongs to a back-office (Supabase Auth) user. */
-  supabaseUserId: string | null;
   name: string;
   profile: Record<string, unknown> | null;
   createdAt: string;
@@ -18,14 +16,12 @@ export class DuplicateEmailError extends Error {}
 export class LineAlreadyLinkedError extends Error {}
 
 export type NewAppUser = Pick<AppUser, "name"> &
-  Partial<Pick<AppUser, "email" | "passwordHash" | "lineUserId" | "supabaseUserId">>;
+  Partial<Pick<AppUser, "email" | "passwordHash" | "lineUserId">>;
 
 interface AccountStore {
   findByEmail(email: string): Promise<AppUser | null>;
   findByLineId(lineUserId: string): Promise<AppUser | null>;
-  findBySupabaseId(supabaseUserId: string): Promise<AppUser | null>;
   findById(id: string): Promise<AppUser | null>;
-  deleteById(id: string): Promise<void>;
   create(user: NewAppUser): Promise<AppUser>;
   setProfile(id: string, profile: Record<string, unknown>): Promise<void>;
   attachLine(id: string, lineUserId: string): Promise<void>;
@@ -37,7 +33,6 @@ interface Row {
   email: string | null;
   password_hash: string | null;
   line_user_id: string | null;
-  supabase_user_id: string | null;
   name: string;
   profile: Record<string, unknown> | null;
   created_at: string;
@@ -48,7 +43,6 @@ const fromRow = (r: Row): AppUser => ({
   email: r.email,
   passwordHash: r.password_hash,
   lineUserId: r.line_user_id,
-  supabaseUserId: r.supabase_user_id,
   name: r.name,
   profile: r.profile,
   createdAt: r.created_at,
@@ -74,19 +68,10 @@ function supabaseStore(url: string, serviceKey: string): AccountStore {
       if (error) throw new Error(error.message);
       return data ? fromRow(data as Row) : null;
     },
-    async findBySupabaseId(supabaseUserId) {
-      const { data, error } = await table().select("*").eq("supabase_user_id", supabaseUserId).maybeSingle();
-      if (error) throw new Error(error.message);
-      return data ? fromRow(data as Row) : null;
-    },
     async findById(id) {
       const { data, error } = await table().select("*").eq("id", id).maybeSingle();
       if (error) throw new Error(error.message);
       return data ? fromRow(data as Row) : null;
-    },
-    async deleteById(id) {
-      const { error } = await table().delete().eq("id", id);
-      if (error) throw new Error(error.message);
     },
     async create(user) {
       const { data, error } = await table()
@@ -94,7 +79,6 @@ function supabaseStore(url: string, serviceKey: string): AccountStore {
           email: user.email ?? null,
           password_hash: user.passwordHash ?? null,
           line_user_id: user.lineUserId ?? null,
-          supabase_user_id: user.supabaseUserId ?? null,
           name: user.name,
         })
         .select("*")
@@ -139,14 +123,8 @@ const localStore: AccountStore = {
   async findByLineId(lineUserId) {
     return (await readFile()).find((u) => u.lineUserId === lineUserId) ?? null;
   },
-  async findBySupabaseId(supabaseUserId) {
-    return (await readFile()).find((u) => u.supabaseUserId === supabaseUserId) ?? null;
-  },
   async findById(id) {
     return (await readFile()).find((u) => u.id === id) ?? null;
-  },
-  async deleteById(id) {
-    await writeFile((await readFile()).filter((u) => u.id !== id));
   },
   async create(user) {
     const users = await readFile();
@@ -157,7 +135,6 @@ const localStore: AccountStore = {
       email: user.email ?? null,
       passwordHash: user.passwordHash ?? null,
       lineUserId: user.lineUserId ?? null,
-      supabaseUserId: user.supabaseUserId ?? null,
       id: crypto.randomUUID(),
       profile: null,
       createdAt: new Date().toISOString(),

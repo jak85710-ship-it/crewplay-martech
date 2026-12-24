@@ -136,9 +136,7 @@ export default function Auth() {
             style={{ marginTop: space.lg }}
           />
           <Text style={styles.hint}>
-            {register
-              ? "註冊即表示同意我們使用你的偏好為你推薦球局。"
-              : "還沒有帳號？切換到「註冊新帳號」只要一分鐘。\nCrewPlay 後台人員可直接用網頁版的 Email 與密碼登入。"}
+            {register ? "註冊即表示同意我們使用你的偏好為你推薦球局。" : "還沒有帳號？切換到「註冊新帳號」只要一分鐘。"}
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

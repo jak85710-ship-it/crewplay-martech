@@ -72,7 +72,6 @@ export const publicAccount = (user: AppUser) => ({
   name: user.name,
   lineLinked: Boolean(user.lineUserId),
   hasPassword: Boolean(user.passwordHash),
-  staff: Boolean(user.supabaseUserId),
 });
 
 export const normalizeEmail = (value: unknown): string | null => {
