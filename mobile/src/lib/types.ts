@@ -48,6 +48,8 @@ export interface Meta {
   lineOaUrl: string | null;
   /** "line" when a LINE Login channel is configured, "mock" for the local test mode, null when off. */
   lineLogin: "line" | "mock" | null;
+  /** Channel for LINE's native SDK. Null without a real channel, and missing on older servers. */
+  lineChannelId?: string | null;
 }
 
 export interface UserProfile {

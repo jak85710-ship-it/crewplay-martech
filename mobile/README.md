@@ -85,6 +85,7 @@ App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設�
 
 1. 到 [LINE Developers](https://developers.line.biz/console/) 建立 Provider，再建立 **LINE Login** 頻道（Channel type 選 LINE Login，App types 勾 Web app）。
 2. 在頻道的 **LINE Login** 分頁，Callback URL 填 `https://你的網域/api/mobile/v1/auth/line/callback`。每個網域要各登錄一筆，所以 Netlify 的 deploy preview 網址也要另外加，或改用固定的正式網域測試。
+   - 要讓 iOS App 使用原生 SDK：App types 加勾 **Mobile app**，並把 iOS bundle ID 設為 `tw.crewplay.app`（iOS URL scheme 若有欄位，填 `line3rdp.tw.crewplay.app`）。原本的 Callback URL 要保留，瀏覽器流程仍會用到。
 3. 設定環境變數（Netlify 與本機 `.env.local` 都一樣）：
    - `LINE_LOGIN_CHANNEL_ID`：Basic settings 的 Channel ID
    - `LINE_LOGIN_CHANNEL_SECRET`：Basic settings 的 Channel secret（只放伺服器端）
@@ -95,6 +96,20 @@ App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設�
 沒有設定頻道時：本機開發會自動使用**測試模式**，登入頁的按鈕會跳到一個模擬的 LINE 授權畫面，方便驗證整個流程；正式環境（`NODE_ENV=production`）沒有設定頻道時，按鈕會直接隱藏。
 
 手機版 App 的回呼網址 scheme 是 `crewplay://`（`app.json` 的 `scheme`），在 Expo Go 裡無法使用，需要用 development build 或正式版測試。
+
+### iOS App 的原生 LINE 登入
+
+iOS 版用 LINE 官方 SDK（`modules/line-login`，包裝 LineSDKSwift 的小型 Expo 模組），LINE App 授權後直接開回 CrewPlay，不經過瀏覽器：
+
+- 只有 `/meta` 回傳 `lineChannelId` 時才使用。伺服器沒有回傳、Android、網頁版與 Expo Go 都改用上面的瀏覽器流程。
+- 手機沒有安裝 LINE 時，SDK 會在 App 內開啟 LINE 的登入網頁。
+- LINE 透過 `line3rdp.tw.crewplay.app://` 回到 App。這個 scheme 設在 `app.json` 的 `ios.scheme`，bundle ID 改變時要一起改。不要改寫在 `infoPlist` 的 `CFBundleURLTypes`，那會讓 `crewplay://` 失效。
+- 沒有使用 `@xmartlabs/react-native-line`：6.0.1 的 config plugin 會修改 `AppDelegate` 的 `openURL`，而 SDK 58 改用 `SceneDelegate`，prebuild 會直接失敗。
+- 登入失敗時，訊息括號內是 LINE SDK 的錯誤碼，例如 `LINE 2001/-1005`（後半是 iOS 的網路錯誤碼）。
+
+### 網路錯誤
+
+App 剛回到前景時 iOS 可能會中斷連線，所以送出請求前會先等 App 回到前景。GET、`/auth/line/exchange` 與 `/auth/line/native` 遇到網路錯誤會自動重試最多兩次；註冊、報名等其他請求不會重試。錯誤訊息括號內是原因代碼（`connection-lost`、`timeout`、`offline`、`dns`、`unreachable`、`tls`、`network`）。
 
 ## 驗證
 
