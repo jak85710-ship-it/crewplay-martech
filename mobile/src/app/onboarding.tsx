@@ -47,7 +47,7 @@ export default function Onboarding() {
   return (
     <SafeAreaView style={styles.safe} edges={["bottom"]}>
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic" keyboardShouldPersistTaps="handled">
           <Text style={styles.title}>{edit ? "編輯偏好" : "歡迎來到 CrewPlay"}</Text>
           <Text style={styles.subtitle}>
             告訴我們你的運動偏好，首頁會依此為你排序球局，AI 助理也會記得你的條件。

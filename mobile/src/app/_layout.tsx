@@ -25,7 +25,7 @@ function Navigator() {
         contentStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "返回" }} />
       <Stack.Screen name="auth" options={{ headerShown: false }} />
       <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ title: "個人偏好", headerBackVisible: false }} />
