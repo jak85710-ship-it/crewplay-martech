@@ -11,6 +11,7 @@
     "ai:smoke": "node scripts/ai-acquisition-smoke.mjs",
     "fb:smoke": "node scripts/fb-demo-smoke.mjs",
     "mobile:smoke": "node scripts/mobile-api-smoke.mjs",
+    "crewplay:report": "tsx scripts/crewplay-report.ts",
     "test": "node --import tsx --test tests/*.test.ts",
     "build:app": "node scripts/build-app-preview.mjs",
     "build:preview": "node scripts/build-app-preview.mjs && next build"
