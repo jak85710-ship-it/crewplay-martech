@@ -1,42 +1,25 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { Button, Card, ErrorState, SectionTitle, SessionPhoto, Tag } from "@/components/ui";
-import { api } from "@/lib/api";
-import { levelLabel } from "@/lib/options";
-import { colors, radius, space } from "@/lib/theme";
-import type { Session } from "@/lib/types";
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Button, Card, Empty, ErrorState, SectionTitle, SessionPhoto, Tag } from "@/components/ui";
+import { api, ApiError } from "@/lib/api";
+import { openOfficial } from "@/lib/official";
+import { colors, space } from "@/lib/theme";
+import type { SessionDetail } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
 export default function SessionDetailGate() {
   const { account } = useAppState();
   if (!account) return <Redirect href="/auth" />;
-  return <SessionDetail />;
+  return <SessionDetailScreen />;
 }
 
-function SessionDetail() {
+function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { profile, registrations, deviceId, addRegistration } = useAppState();
-  const [session, setSession] = useState<Session | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [name, setName] = useState(profile?.name ?? "");
-  const [contact, setContact] = useState(profile?.contact ?? "");
-  const [note, setNote] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-
-  const registered = registrations.find((r) => r.session.id === id);
-
+  const { profile } = useAppState();
+  const [session, setSession] = useState<SessionDetail | null>(null);
+  const [error, setError] = useState<{ message: string; gone: boolean } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -44,49 +27,32 @@ function SessionDetail() {
     api
       .session(id, profile)
       .then((result) => active && setSession(result.session))
-      .catch((err) => active && setLoadError(err instanceof Error ? err.message : "載入失敗"));
+      .catch(
+        (err) =>
+          active &&
+          setError({ message: err instanceof Error ? err.message : "載入失敗", gone: err instanceof ApiError && err.status === 404 })
+      );
     return () => {
       active = false;
     };
   }, [id, profile, reloadKey]);
 
-  const retry = () => {
-    setLoadError(null);
-    setReloadKey((k) => k + 1);
-  };
-
-  const submit = async () => {
-    if (!session) return;
-    setSubmitting(true);
-    setSubmitError(null);
-    try {
-      const result = await api.join(session.id, { name, contact, note, deviceId });
-      addRegistration({
-        id: result.registration.id,
-        status: result.registration.status,
-        createdAt: result.registration.createdAt,
-        session: {
-          id: session.id,
-          venue: session.venue,
-          host: session.host,
-          sport: session.sport,
-          city: session.city,
-          district: session.district,
-          day: session.day,
-          timeLabel: session.timeLabel,
-          price: session.price,
-          level: session.level,
-        },
-      });
-      setFormOpen(false);
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "報名失敗");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (loadError) return <ErrorState message={loadError} onRetry={retry} />;
+  if (error?.gone) {
+    return (
+      <Empty
+        title="找不到這個球局"
+        message="它可能已經從 CrewPlay 官網下架。"
+        action={<Button label="看其他球局" variant="secondary" onPress={() => router.replace("/")} style={{ marginTop: space.md }} />}
+      />
+    );
+  }
+  if (error) {
+    const retry = () => {
+      setError(null);
+      setReloadKey((k) => k + 1);
+    };
+    return <ErrorState message={error.message} onRetry={retry} />;
+  }
   if (!session) {
     return (
       <View style={styles.center}>
@@ -95,64 +61,65 @@ function SessionDetail() {
     );
   }
 
+  const { booking, match } = session;
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {session.photo && <SessionPhoto path={session.photo} label={session.venue} />}
+    <ScrollView contentContainerStyle={styles.content}>
+      <SessionPhoto uri={session.photoUrl} sport={session.sport} label={session.venue} />
+      <View style={{ gap: space.xs }}>
         <Text style={styles.sport}>{session.sport}</Text>
         <Text style={styles.title}>{session.venue}</Text>
+      </View>
 
-        <Card style={{ gap: space.sm }}>
-          <Row label="時間" value={`${session.day} ${session.timeLabel}`} />
-          <Row label="地點" value={`${session.city}${session.district}`} />
-          <Row label="程度" value={levelLabel(session.level)} />
-          <Row label="費用" value={`NT$ ${session.price} / 人`} />
-          <Row label="主揪" value={session.host} />
-          <Row label="名額" value={`剩 ${session.spotsLeft} 位`} />
-        </Card>
-
-        {session.match && session.match.reasons.length > 0 && (
-          <View>
-            <SectionTitle>為什麼推薦給你（匹配 {session.match.score}）</SectionTitle>
-            <View style={styles.tags}>
-              {session.match.reasons.map((reason) => (
-                <Tag key={reason} label={reason} />
-              ))}
+      {session.warnings.length > 0 && (
+        <Card style={styles.warning}>
+          {session.warnings.map((warning) => (
+            <View key={warning} style={styles.warningRow}>
+              <Ionicons name="alert-circle-outline" size={18} color={colors.warning} />
+              <Text style={styles.warningText}>{warning}</Text>
             </View>
-          </View>
-        )}
+          ))}
+        </Card>
+      )}
 
-        {registered ? (
-          <Card style={styles.success}>
-            <Text style={styles.successTitle}>已完成報名</Text>
-            <Text style={styles.successText}>
-              報名已送出，主揪會透過你留的聯絡方式與你確認。
-            </Text>
-            <Button label="查看我的球局" variant="secondary" onPress={() => router.push("/mine")} style={{ marginTop: space.md }} />
-          </Card>
-        ) : formOpen ? (
-          <Card style={{ gap: space.sm }}>
-            <SectionTitle>確認報名資料</SectionTitle>
-            <TextInput value={name} onChangeText={setName} placeholder="姓名或暱稱" style={styles.input} maxLength={40} accessibilityLabel="姓名" />
-            <TextInput
-              value={contact}
-              onChangeText={setContact}
-              placeholder="聯絡方式（LINE ID、電話或 Email）"
-              autoCapitalize="none"
-              style={styles.input}
-              maxLength={80}
-              accessibilityLabel="聯絡方式"
-            />
-            <TextInput value={note} onChangeText={setNote} placeholder="備註（選填）" style={styles.input} maxLength={200} accessibilityLabel="備註" />
-            {submitError && <Text style={styles.error}>{submitError}</Text>}
-            <Button label="送出報名" onPress={() => void submit()} loading={submitting} disabled={!name.trim() || contact.trim().length < 3} />
-            <Button label="取消" variant="ghost" onPress={() => setFormOpen(false)} />
-          </Card>
-        ) : (
-          <Button label="我要報名" onPress={() => setFormOpen(true)} disabled={session.spotsLeft <= 0} />
+      <Card style={{ gap: space.md }}>
+        <Row label="時間" value={[session.daysLabel ?? "星期未標示", session.hoursLabel ?? "時間未標示"].join(" ")} />
+        <Row label="程度" value={session.levelText ?? "未標示"} />
+        <Row label="費用" value={session.feeLabel ?? "未標示"} />
+        <Row label="地區" value={`${session.city}${session.district}`} />
+        <Row label="地址" value={session.address || "未標示"} />
+        <Button label="在 Google 地圖查看" variant="secondary" onPress={() => void Linking.openURL(session.mapsUrl).catch(() => undefined)} />
+      </Card>
+
+      <Card style={{ gap: space.sm }}>
+        <SectionTitle>官網預約</SectionTitle>
+        <Row label="下一場次" value={booking.next?.label ?? (booking.available ? "官網沒有列出" : "現在讀不到，請看官網")} />
+        {booking.registered !== null && booking.capacity !== null && (
+          <Row label="官網報名人數" value={`${booking.registered} / ${booking.capacity} 人`} />
         )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <Button label="前往官網預約" onPress={() => openOfficial(session.bookingUrl)} style={{ marginTop: space.xs }} />
+        <Text style={styles.small}>
+          會開啟 crewplay.tw 的預約頁。官網要用 LINE 或 Email 另外登入，是否報名成功以官網顯示為準，費用現場付給團主。
+        </Text>
+      </Card>
+
+      {match && match.reasons.length > 0 && (
+        <View>
+          <SectionTitle>符合你的偏好</SectionTitle>
+          <View style={styles.tags}>
+            {match.reasons.map((reason) => (
+              <Tag key={reason} label={reason} />
+            ))}
+          </View>
+        </View>
+      )}
+
+      <Card>
+        <SectionTitle>團主的介紹（原文）</SectionTitle>
+        <Text style={styles.original} selectable>
+          {session.introduce || "團主沒有填寫介紹。"}
+        </Text>
+      </Card>
+    </ScrollView>
   );
 }
 
@@ -169,23 +136,14 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   content: { padding: space.lg, gap: space.lg, paddingBottom: 40 },
   sport: { fontSize: 13, fontWeight: "700", color: colors.skyDark },
-  title: { fontSize: 24, fontWeight: "800", color: colors.navy, marginTop: -space.md },
-  row: { flexDirection: "row", justifyContent: "space-between" },
+  title: { fontSize: 24, fontWeight: "800", color: colors.navy },
+  row: { flexDirection: "row", justifyContent: "space-between", gap: space.lg },
   rowLabel: { fontSize: 14, color: colors.muted },
-  rowValue: { fontSize: 14, fontWeight: "600", color: colors.text },
+  rowValue: { fontSize: 14, fontWeight: "600", color: colors.text, flexShrink: 1, textAlign: "right" },
+  small: { fontSize: 12, color: colors.muted, lineHeight: 18 },
   tags: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
-  input: {
-    backgroundColor: colors.bg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.md,
-    paddingHorizontal: space.md,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: colors.text,
-  },
-  error: { color: colors.danger, fontSize: 13 },
-  success: { backgroundColor: "#f0fdf4", borderColor: "#bbf7d0" },
-  successTitle: { fontSize: 16, fontWeight: "700", color: colors.success },
-  successText: { fontSize: 14, color: colors.text, marginTop: 4 },
+  warning: { gap: space.sm, backgroundColor: "#fffbeb", borderColor: "#fde68a" },
+  warningRow: { flexDirection: "row", gap: space.sm },
+  warningText: { flex: 1, fontSize: 13, color: colors.text, lineHeight: 19 },
+  original: { fontSize: 14, color: colors.text, lineHeight: 22 },
 });

@@ -1,4 +1,4 @@
-export type Sport = "羽球" | "桌球" | "籃球" | "匹克球";
+export type Sport = "羽球" | "匹克球" | "排球" | "桌球" | "籃球" | "棒球" | "玉米洞" | "場館";
 export type Level = "beginner" | "intermediate" | "advanced";
 export type Slot = "morning" | "afternoon" | "evening";
 export type Day = "週一" | "週二" | "週三" | "週四" | "週五" | "週六" | "週日";
@@ -7,38 +7,75 @@ export type Day = "週一" | "週二" | "週三" | "週四" | "週五" | "週六
 export interface Session {
   id: string;
   venue: string;
-  host: string;
   sport: Sport;
   city: string;
   district: string;
-  day: Day;
-  slot: Slot;
-  timeLabel: string;
-  level: Level;
-  price: number;
-  spotsLeft: number;
-  /** Path of a photo on the server (use `photoUrl`), or null. */
-  photo: string | null;
+  photoUrl: string | null;
+  address: string;
+  /** Null here and below means the organiser's text does not say. */
+  daysLabel: string | null;
+  hoursLabel: string | null;
+  levelText: string | null;
+  beginnerFriendly: boolean;
+  feeLabel: string | null;
+  /** Calendar date found in the text without wording such as 每週, so the team may be over. */
+  datedText: string | null;
   match: { score: number; reasons: string[] } | null;
 }
 
+export interface SessionDetail extends Session {
+  /** The organiser's own text, unchanged. */
+  introduce: string;
+  mapsUrl: string;
+  bookingUrl: string;
+  booking: {
+    /** The next slot shown on the official site, never worked out from the text. */
+    next: { label: string } | null;
+    registered: number | null;
+    capacity: number | null;
+    /** False when the official page could not be read just now. */
+    available: boolean;
+  };
+  warnings: string[];
+}
+
+export interface FilterOption {
+  name: string;
+  count: number;
+}
+
+export interface SessionPage {
+  sessions: Session[];
+  total: number;
+  /** Teams left out by the day filter because their text states no weekday. */
+  unknownDay: number;
+  facets: { sports: FilterOption[]; cities: FilterOption[] };
+  updatedAt: string;
+  /** True when the official site cannot be reached and this is the last list read from it. */
+  stale: boolean;
+}
+
 export interface Recommendation {
-  kind: "session" | "feature";
   id: string;
   title: string;
-  subtitle: string;
-  score: number;
   reasons: string[];
-  spotsLeft?: number;
+  sport: Sport;
+  photoUrl: string | null;
+  when: string;
+  place: string;
+  feeLabel: string | null;
+  nextDate: string | null;
+  datedText: string | null;
 }
 
 export interface AssistantReply {
   reply: string;
   recommendations: Recommendation[];
-  nextQuestion: string | null;
   quickReplies: string[];
-  intentScore: number;
-  webUrl: string | null;
+  /** A page on the official site that goes with the answer. */
+  link: { label: string; url: string } | null;
+  /** The team the answer is about; sent back so follow-up questions keep their subject. */
+  focusId: string | null;
 }
 
 export interface Meta {
@@ -61,14 +98,21 @@ export interface UserProfile {
   budgetMax: number | null;
 }
 
+/** A sign-up saved on the phone by build 1.0.0. Read-only: sign-ups now happen on the official site. */
 export interface Registration {
   id: string;
-  status: "confirmed";
   createdAt: string;
-  session: Pick<
-    Session,
-    "id" | "venue" | "host" | "sport" | "city" | "district" | "day" | "timeLabel" | "price" | "level"
-  >;
+  session: {
+    id: string;
+    venue: string;
+    sport: string;
+    city: string;
+    district: string;
+    day: string;
+    timeLabel: string;
+    price: number | string;
+    level: string;
+  };
 }
 
 export interface Account {

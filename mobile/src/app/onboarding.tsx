@@ -24,7 +24,6 @@ export default function Onboarding() {
   const { edit } = useLocalSearchParams<{ edit?: string }>();
 
   const [name, setName] = useState(profile?.name ?? account?.name ?? "");
-  const [contact, setContact] = useState(profile?.contact ?? account?.email ?? "");
   const [sport, setSport] = useState<Sport>(profile?.sport ?? "羽球");
   const [city, setCity] = useState(profile?.city ?? "新北市");
   const [level, setLevel] = useState<Level>(profile?.level ?? "intermediate");
@@ -37,10 +36,10 @@ export default function Onboarding() {
 
   const submit = () => {
     if (!name.trim()) {
-      setError("請輸入你的暱稱，報名時會顯示給主揪");
+      setError("請輸入你的暱稱");
       return;
     }
-    saveProfile({ name: name.trim(), contact: contact.trim(), sport, city, level, days, slots, budgetMax });
+    saveProfile({ name: name.trim(), contact: profile?.contact ?? "", sport, city, level, days, slots, budgetMax });
     router.replace("/");
   };
 
@@ -61,17 +60,6 @@ export default function Onboarding() {
             style={styles.input}
             maxLength={40}
             accessibilityLabel="暱稱"
-          />
-
-          <SectionTitle>聯絡方式（報名時預設帶入）</SectionTitle>
-          <TextInput
-            value={contact}
-            onChangeText={setContact}
-            placeholder="LINE ID、電話或 Email"
-            autoCapitalize="none"
-            style={styles.input}
-            maxLength={80}
-            accessibilityLabel="聯絡方式"
           />
 
           <SectionTitle>想打的運動</SectionTitle>
