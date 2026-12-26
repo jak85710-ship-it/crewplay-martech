@@ -150,6 +150,49 @@ if (meta.data.lineLogin === "mock") {
   check("line 綁定：LINE 已綁在其他帳號時回報錯誤", other.params.get("error")?.includes("已經綁定"), other.loc);
 }
 
+// ── LINE 原生 SDK 登入（測試模式用 mock token；LINE_STUB=1 時伺服器需載入 line-verify-stub.mjs）──
+check("meta：只有真正的 LINE 頻道才回傳 lineChannelId", meta.data.lineLogin === "line" ? /^\d+$/.test(meta.data.lineChannelId) : meta.data.lineChannelId === null, String(meta.data.lineChannelId));
+const nonce = `n${Date.now()}`;
+const native = (body, token) => post("/auth/line/native", { nonce, ...body }, token);
+check("line/native：缺少 idToken 回 400", (await native({})).status === 400);
+check("line/native：缺少 nonce 回 400", (await post("/auth/line/native", { idToken: "aaa.bbb.ccc" })).status === 400);
+const badNative = await native({ idToken: "aaa.bbb.ccc" });
+check("line/native：無效的 idToken 回 400", badNative.status === 400 && badNative.data.error.includes("驗證失敗"), JSON.stringify(badNative.data));
+check("line/native：帶無效的登入 token 回 401", (await native({ idToken: "aaa.bbb.ccc" }, "bad.token")).status === 401);
+
+const stubbed = process.env.LINE_STUB === "1";
+if (meta.data.lineLogin === "mock" || stubbed) {
+  const idToken = (id, name) => `${stubbed ? `stub.${nonce}` : "mock"}.${id}.${encodeURIComponent(name)}`;
+  const newId = () => Math.random().toString(36).slice(2, 10);
+
+  const id1 = newId();
+  const n1 = await native({ idToken: idToken(id1, "原生阿豪"), userId: "Uforged", displayName: "假名字" });
+  check("line/native：首次登入建立帳號，忽略 App 自報的身分", n1.status === 200 && n1.data.token && n1.data.account.name === "原生阿豪" && n1.data.account.lineLinked === true && n1.data.account.hasPassword === false && n1.data.profile === null, JSON.stringify(n1.data));
+  check("line/native：token 可用於 /auth/me", (await me(n1.data.token)).data.account?.id === n1.data.account.id);
+  check("line/native：再次登入回到同一個帳號", (await native({ idToken: idToken(id1, "原生阿豪") })).data.account?.id === n1.data.account.id);
+
+  const linkEmail = `native-${Date.now()}@example.com`;
+  const owner = (await post("/auth/register", { email: linkEmail, password, name: "綁定者" })).data;
+  const id2 = newId();
+  const nl = await native({ idToken: idToken(id2, "LINE 名字") }, owner.token);
+  check("line/native 綁定：帳號不變並綁上 LINE", nl.status === 200 && nl.data.account.id === owner.account.id && nl.data.account.email === linkEmail && nl.data.account.lineLinked === true, JSON.stringify(nl.data));
+  check("line/native 綁定：重送同一個請求結果相同", (await native({ idToken: idToken(id2, "LINE 名字") }, owner.token)).data.account?.id === owner.account.id);
+  check("line/native 綁定：之後用 LINE 登入進到同一個帳號", (await native({ idToken: idToken(id2, "LINE 名字") })).data.account?.id === owner.account.id);
+  const taken = await native({ idToken: idToken(id1, "原生阿豪") }, owner.token);
+  check("line/native 綁定：LINE 已綁在其他帳號回 409", taken.status === 409 && taken.data.error.includes("已經綁定"), JSON.stringify(taken.data));
+
+  if (stubbed) {
+    const wrongNonce = await post("/auth/line/native", { idToken: idToken(id1, "原生阿豪"), nonce: "other-nonce" });
+    check("line/native：nonce 不符回 400", wrongNonce.status === 400, JSON.stringify(wrongNonce.data));
+    check("line/native：LINE 無回應時回 503，不是 4xx", (await native({ idToken: "stub-down" })).status === 503);
+  } else {
+    const { state } = await startLine();
+    const viaWeb = await lineCallback(state, idToken(id1, "原生阿豪"));
+    const wex = await post("/auth/line/exchange", { ticket: viaWeb.params.get("ticket"), verifier });
+    check("line/native：與瀏覽器流程進到同一個帳號", wex.data.account?.id === n1.data.account.id);
+  }
+}
+
 // 報名在官網進行：舊版 App 的表單必須得到「尚未送出」，不能顯示成功
 const join = await post(`/sessions/${list[0].id}/join`, { contact: "LINE: app_smoke" }, token);
 check("join：不建立假的報名，回 409 並指向官網", join.status === 409 && !join.data.registration && join.data.error.includes("尚未送出") && join.data.bookingUrl.endsWith(`/book/${list[0].id}`), JSON.stringify(join.data));

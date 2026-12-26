@@ -11,11 +11,14 @@ import {
 export const OPTIONS = mobileOptions;
 
 export async function GET() {
+  const line = getLineLoginProvider();
   return mobileJson({
     apiVersion: 1,
     minAppVersion: "1.0.0",
     webUrl: process.env.NEXT_PUBLIC_CREWPLAY_SITE_URL ?? "https://www.crewplay.tw",
-    lineLogin: getLineLoginProvider()?.name ?? null,
+    lineLogin: line?.name ?? null,
+    // The iOS app signs in with LINE's native SDK when this is set, and in the browser otherwise.
+    lineChannelId: line?.channelId ?? null,
     lineOaUrl: process.env.NEXT_PUBLIC_LINE_OA_URL ?? null,
     sports: SPORT_OPTIONS,
     cities: CITY_OPTIONS,
