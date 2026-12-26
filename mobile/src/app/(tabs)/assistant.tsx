@@ -209,7 +209,7 @@ function TeamCard({ team }: { team: Recommendation }) {
             {team.nextConflict ? "，和團主的介紹不同，請先確認" : ""}
           </Text>
         ) : null}
-        {team.reasons.length > 0 && <Text style={styles.teamReason}>{team.reasons.join("、")}</Text>}
+        {team.differs.length > 0 && <Text style={styles.teamDiffers}>{team.differs.join("、")}</Text>}
       </View>
     </Pressable>
   );
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
   teamMeta: { fontSize: 13, color: colors.muted },
   teamFee: { fontSize: 14, fontWeight: "700", color: colors.navy },
   teamNext: { fontSize: 12, color: colors.skyDark },
-  teamReason: { fontSize: 12, color: colors.navy2 },
+  teamDiffers: { fontSize: 12, fontWeight: "600", color: colors.navy2 },
   teamWarning: { fontSize: 12, color: colors.warning },
   composer: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card, padding: space.md, gap: space.sm },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },

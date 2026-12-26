@@ -58,8 +58,8 @@ export interface SessionPage {
 export interface Recommendation {
   id: string;
   title: string;
-  /** How the team compares with what was asked, including where it differs. */
-  reasons: string[];
+  /** Where the team is not what was asked for, or does not say. */
+  differs: string[];
   sport: Sport;
   photoUrl: string | null;
   when: string;
