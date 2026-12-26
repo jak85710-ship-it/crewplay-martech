@@ -23,9 +23,11 @@ function Navigator() {
         headerTintColor: colors.navy,
         headerTitleStyle: { fontWeight: "700" },
         contentStyle: { backgroundColor: colors.bg },
+        // iOS takes the style from the top screen and ignores <StatusBar>.
+        statusBarStyle: "dark",
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "返回" }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false, title: "返回", statusBarStyle: "light" }} />
       <Stack.Screen name="auth" options={{ headerShown: false }} />
       <Stack.Screen name="auth-callback" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ title: "個人偏好", headerBackVisible: false }} />
