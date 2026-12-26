@@ -57,7 +57,7 @@ export default function SessionDetailScreen() {
 
   const { booking, match } = session;
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
       <SessionPhoto uri={session.photoUrl} sport={session.sport} label={session.venue} />
       <View style={{ gap: space.xs }}>
         <Text style={styles.sport}>{session.sport}</Text>
