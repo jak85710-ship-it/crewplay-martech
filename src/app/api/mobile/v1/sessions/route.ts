@@ -3,7 +3,7 @@ import type { Day, Slot } from "@/lib/ai-acquisition/types";
 import { CatalogUnavailableError, getCatalog } from "@/lib/crewplay/catalog";
 import { toTai } from "@/lib/crewplay/districts";
 import { mobileError, mobileJson, mobileOptions } from "@/lib/mobile/http";
-import { DAY_OPTIONS, facets, listSessions, parsePrefs, SLOT_OPTIONS } from "@/lib/mobile/sessions";
+import { DAY_OPTIONS, facets, listSessions, parsePrefs, SLOT_OPTIONS, type SessionQuery } from "@/lib/mobile/sessions";
 
 export const dynamic = "force-dynamic";
 export const OPTIONS = mobileOptions;
@@ -20,14 +20,15 @@ export async function GET(request: NextRequest) {
 
   try {
     const catalog = await getCatalog();
-    const { sessions, unknownDay } = listSessions(catalog.teams, {
+    const query: SessionQuery = {
       sport: params.get("sport")?.slice(0, 10) || undefined,
       city: toTai(params.get("city")?.slice(0, 10) ?? "") || undefined,
       day: day && DAY_OPTIONS.includes(day) ? day : undefined,
       slot: slot && SLOT_OPTIONS.some((o) => o.value === slot) ? slot : undefined,
       q: params.get("q")?.slice(0, 40) || undefined,
       prefs: parsePrefs(params),
-    });
+    };
+    const { sessions, unknownDay } = listSessions(catalog.teams, query);
     // Without `limit` the whole list is returned, which is what build 1.0.0 expects.
     const offset = count(params.get("offset"), 10_000) ?? 0;
     const limit = count(params.get("limit"), 100);
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest) {
       sessions: limit === null ? sessions : sessions.slice(offset, offset + limit),
       total: sessions.length,
       unknownDay,
-      facets: facets(catalog.teams),
+      facets: facets(catalog.teams, query),
       sourceTotal: catalog.sourceTotal,
       updatedAt: catalog.updatedAt,
       stale: catalog.stale,

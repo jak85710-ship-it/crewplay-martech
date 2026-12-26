@@ -34,6 +34,7 @@ check("sessions：篩選選項的數量加總等於全部", all.data.facets.spor
 const filtered = await req("/sessions?sport=羽球&city=新北市");
 check("sessions：篩選運動與地區", filtered.data.sessions.every((s) => s.sport === "羽球" && s.city === "新北市") && filtered.data.total > 0);
 check("sessions：官網的「臺」寫法也能篩選", (await req("/sessions?city=臺中市")).data.total === (await req("/sessions?city=台中市")).data.total);
+check("sessions：篩選後的數量跟著其他條件變", filtered.data.facets.sports.find((f) => f.name === "羽球").count === filtered.data.total && filtered.data.facets.cities.find((f) => f.name === "新北市").count === filtered.data.total);
 const byDay = await req("/sessions?day=週六&slot=evening");
 check("sessions：星期與時段只回傳介紹有寫明的", byDay.data.sessions.every((s) => s.daysLabel) && typeof byDay.data.unknownDay === "number");
 

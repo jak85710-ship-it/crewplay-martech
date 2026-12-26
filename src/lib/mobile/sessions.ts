@@ -230,11 +230,17 @@ const countBy = (values: string[]) => {
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count);
 };
 
-/** Sports and regions that exist right now, so the app's filters never go out of date. */
-export const facets = (teams: Team[]) => ({
-  sports: countBy(teams.map((t) => t.sport)),
-  cities: countBy(teams.map((t) => t.city)),
-});
+/**
+ * Every sport and region that exists right now, biggest first, with how many teams choosing it would show while the
+ * other filters stay as they are.
+ */
+export function facets(teams: Team[], query: SessionQuery = {}) {
+  const options = (key: "sport" | "city") => {
+    const left = countBy(listSessions(teams, { ...query, prefs: undefined, [key]: undefined }).sessions.map((s) => s[key]));
+    return countBy(teams.map((t) => t[key])).map(({ name }) => ({ name, count: left.find((f) => f.name === name)?.count ?? 0 }));
+  };
+  return { sports: options("sport"), cities: options("city") };
+}
 
 /** 場館 is how the site files venues that rent courts; it is a category there, so it is one here. */
 export const SPORT_OPTIONS = ["羽球", "匹克球", "排球", "桌球", "籃球", "棒球", "玉米洞", "場館"];
