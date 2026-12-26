@@ -18,11 +18,11 @@ export default function Mine() {
       ListHeaderComponent={
         <View style={{ gap: space.lg, marginBottom: space.md }}>
           <Card style={{ gap: space.sm }}>
-            <SectionTitle>官網的報名紀錄</SectionTitle>
+            <SectionTitle>官網的預約</SectionTitle>
             <Text style={styles.body}>
               報名、查詢與取消都在 CrewPlay 官網進行，App 看不到你在官網的報名。請用報名時的 LINE 或 Email 登入官網查看。
             </Text>
-            <Button label="開啟官網的我的報名" onPress={() => openOfficial(MY_BOOKINGS_URL)} style={{ marginTop: space.xs }} />
+            <Button label="開啟官網的「我的預約」" onPress={() => openOfficial(MY_BOOKINGS_URL)} style={{ marginTop: space.xs }} />
           </Card>
           {registrations.length > 0 && (
             <View>
