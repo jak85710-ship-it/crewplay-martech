@@ -1,6 +1,7 @@
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { checkSupabaseHealth } from "@/lib/supabase/health";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import {
   getLocalLeadsWithTags,
   readLocalStore,
@@ -123,8 +124,15 @@ export async function getDemoPages(): Promise<DemoPage[]> {
 export async function getDemoPageBySlug(
   slug: string
 ): Promise<DemoPage | null> {
-  const pages = await getDemoPages();
-  return pages.find((p) => p.slug === slug) ?? null;
+  if (!isSupabaseConfigured()) {
+    const pages = await getDemoPages();
+    return pages.find((p) => p.slug === slug) ?? null;
+  }
+
+  const { data, error } =
+    (await createServiceClient()?.from("demo_pages").select("*").eq("slug", slug).maybeSingle()) ?? {};
+  if (error) throw new Error(error.message);
+  return data ? { ...(data as DemoPage), sport: data.sport ?? "badminton" } : null;
 }
 
 export async function getVenues(): Promise<Venue[]> {
