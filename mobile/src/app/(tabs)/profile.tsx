@@ -41,7 +41,7 @@ export default function Profile() {
     setLoginMsg(null);
     setLoginBusy(true);
     try {
-      const result = await startLineLogin(true);
+      const result = await startLineLogin(meta?.lineChannelId, true);
       if (result) {
         signIn(result);
         setLoginMsg({ ok: true, text: "已綁定 LINE，之後可以用 LINE 或 Email 登入" });

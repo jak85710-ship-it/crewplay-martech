@@ -11,8 +11,10 @@
       "bundleIdentifier": "tw.crewplay.app",
       "buildNumber": "1",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "LSApplicationQueriesSchemes": ["lineauth2"]
       },
+      "scheme": "line3rdp.tw.crewplay.app",
       "usesAppleSignIn": true
     },
     "android": {

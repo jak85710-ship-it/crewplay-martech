@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { wait, whenForeground } from "@/lib/foreground";
 import type {
   Account,
   AssistantReply,
@@ -46,35 +47,92 @@ export function getApiBaseUrl() {
 }
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status?: number) {
-    super(message);
+  constructor(message: string, readonly status?: number, options?: { cause?: unknown }) {
+    super(message, options);
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+const TIMEOUT_MS = 10_000;
+const RETRY_DELAYS_MS = [500, 1500];
+/** No new attempt starts after this long, so a server that never answers is tried twice, not three times. */
+const RETRY_WINDOW_MS = 15_000;
+
+/** The platform only gives us a sentence, so turn it into a short code the user can report. */
+function networkErrorCode(err: unknown): string {
+  const text = err instanceof Error ? err.message : String(err);
+  if (/connection was lost|connection abort|connection reset|unexpected end of stream/i.test(text)) return "connection-lost";
+  if (/timed? ?out/i.test(text)) return "timeout";
+  if (/offline|network is unreachable/i.test(text)) return "offline";
+  if (/hostname|resolve host/i.test(text)) return "dns";
+  if (/could not connect|failed to connect|refused/i.test(text)) return "unreachable";
+  if (/ssl|tls|secure connection|certificate/i.test(text)) return "tls";
+  return "network";
+}
+
+function networkError(cause: unknown, timedOut: boolean): ApiError {
+  const hint = __DEV__ ? "請確認網路與伺服器位址" : "請確認網路後再試一次";
+  return new ApiError(`無法連線到伺服器，${hint}（${timedOut ? "timeout" : networkErrorCode(cause)}）`, undefined, { cause });
+}
+
+interface RequestOptions extends RequestInit {
+  /** Repeat the request after a network failure. Only for calls that are safe to send twice. Defaults to true for GET. */
+  retry?: boolean;
+  /** Send the saved login token. Defaults to true. */
+  authenticated?: boolean;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { retry = (options.method ?? "GET") === "GET", ...init } = options;
+  const startedAt = Date.now();
+  for (let attempt = 0; ; attempt++) {
+    await whenForeground();
+    try {
+      return await send<T>(path, init);
+    } catch (err) {
+      const networkFailure = err instanceof ApiError && err.status === undefined;
+      const canRetry = attempt < RETRY_DELAYS_MS.length && Date.now() - startedAt < RETRY_WINDOW_MS;
+      if (!retry || !networkFailure || !canRetry) throw err;
+      await wait(RETRY_DELAYS_MS[attempt]);
+    }
+  }
+}
+
+async function send<T>(path: string, { authenticated = true, ...init }: Omit<RequestOptions, "retry">): Promise<T> {
+  const token = authenticated ? authToken : null;
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10_000);
+  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  let res: Response;
+  let text: string;
   try {
-    const res = await fetch(`${baseUrl}/api/mobile/v1${path}`, {
+    res = await fetch(`${baseUrl}/api/mobile/v1${path}`, {
       ...init,
       signal: controller.signal,
       headers: {
         "Content-Type": "application/json",
-        ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
-        ...init?.headers,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...init.headers,
       },
     });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) {
-      if (res.status === 401 && authToken) onUnauthorized?.();
-      throw new ApiError(data?.error ?? `伺服器錯誤（${res.status}）`, res.status);
-    }
-    return data as T;
+    text = await res.text();
   } catch (err) {
-    if (err instanceof ApiError) throw err;
-    throw new ApiError("無法連線到伺服器，請確認網路與伺服器位址");
+    throw networkError(err, controller.signal.aborted);
   } finally {
     clearTimeout(timer);
+  }
+
+  const data = parseJson(text);
+  if (!res.ok) {
+    if (res.status === 401 && token) onUnauthorized?.();
+    throw new ApiError((data as { error?: string } | null)?.error ?? `伺服器錯誤（${res.status}）`, res.status);
+  }
+  return data as T;
+}
+
+function parseJson(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
   }
 }
 
@@ -113,8 +171,18 @@ export const api = {
   lineStart: (body: { verifier: string; target: "web" | "native" }) =>
     request<{ url: string; provider: "line" | "mock" }>("/auth/line/start", { method: "POST", body: JSON.stringify(body) }),
 
+  /** The ticket can be redeemed again for 2 minutes, so repeating this is safe. */
   lineExchange: (body: { ticket: string; verifier: string }) =>
-    request<AuthResult>("/auth/line/exchange", { method: "POST", body: JSON.stringify(body) }),
+    request<AuthResult>("/auth/line/exchange", { method: "POST", body: JSON.stringify(body), retry: true }),
+
+  /** With `link`, attaches LINE to the signed-in account instead of signing in. Repeating it gives the same result. */
+  lineNative: (body: { idToken: string; nonce: string }, link: boolean) =>
+    request<AuthResult>("/auth/line/native", {
+      method: "POST",
+      body: JSON.stringify(body),
+      retry: true,
+      authenticated: link,
+    }),
 
   appleLogin: (body: { identityToken: string; authorizationCode?: string; fullName?: string }) =>
     request<AuthResult>("/auth/apple", { method: "POST", body: JSON.stringify(body) }),
