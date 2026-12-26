@@ -1,6 +1,7 @@
 import type { Level, Profile } from "@/lib/ai-acquisition/types";
 import { getBookingInfo, type Catalog } from "@/lib/crewplay/catalog";
 import { toTai } from "@/lib/crewplay/districts";
+import { bookingWarnings } from "@/lib/crewplay/parse";
 import type { BookingInfo } from "@/lib/crewplay/types";
 import { clip } from "@/lib/mobile/sessions";
 import { answerTeam, NEW_MEMORY, step, type Memory } from "./engine";
@@ -39,6 +40,8 @@ export interface TeamCard {
   feeLabel: string | null;
   /** The next slot shown on the official site, or null when it could not be read. */
   nextDate: string | null;
+  /** The site's next slot is on another day or time than the team's own text. */
+  nextConflict: boolean;
   datedText: string | null;
 }
 
@@ -91,6 +94,7 @@ function toCard({ team, score, reasons }: Hit, info: BookingInfo | null | undefi
     place,
     feeLabel: team.fee.label ? clip(team.fee.label, 30) : null,
     nextDate: info?.next?.label ?? null,
+    nextConflict: bookingWarnings(team, info ?? null).some((w) => w.startsWith("官網")),
     datedText: team.schedule.datedText,
   };
 }
