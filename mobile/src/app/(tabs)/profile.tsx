@@ -10,7 +10,7 @@ import type { Meta } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
 export default function Profile() {
-  const { account, profile, apiUrl, setApiUrl, signOut, reset, registrations, signIn, updateAccount } = useAppState();
+  const { account, profile, apiUrl, setApiUrl, signOut, reset, signIn, updateAccount } = useAppState();
   const [url, setUrl] = useState(apiUrl);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
@@ -93,7 +93,6 @@ export default function Profile() {
       <Card style={{ gap: space.sm }}>
         <Text style={styles.name}>{profile.name}</Text>
         <Text style={styles.muted}>登入帳號：{account?.email ?? (account?.appleLinked ? "Apple 登入" : "LINE 登入")}</Text>
-        <Text style={styles.muted}>報名聯絡方式：{profile.contact || "尚未填寫"}</Text>
         <View style={styles.tags}>
           <Tag label={profile.sport} />
           <Tag label={profile.city} />
@@ -103,7 +102,6 @@ export default function Profile() {
           ))}
           <Tag label={profile.budgetMax ? `${profile.budgetMax} 元以內` : "預算不限"} color={colors.navy} />
         </View>
-        <Text style={styles.muted}>已報名 {registrations.length} 場</Text>
         <Button label="編輯偏好" variant="secondary" onPress={() => router.push({ pathname: "/onboarding", params: { edit: "1" } })} />
       </Card>
 
@@ -171,7 +169,7 @@ export default function Profile() {
         <View>
           <SectionTitle>需要協助？</SectionTitle>
           <Card style={{ gap: space.sm }}>
-            <Text style={styles.muted}>報名、付款或球局問題，都可以透過 LINE 官方帳號詢問。</Text>
+            <Text style={styles.muted}>App 或球局問題，都可以透過 LINE 官方帳號詢問。</Text>
             <Button label="加入 LINE 官方帳號" variant="secondary" onPress={() => void Linking.openURL(meta.lineOaUrl!)} />
           </Card>
         </View>

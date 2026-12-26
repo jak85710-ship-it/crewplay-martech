@@ -5,7 +5,8 @@ import type {
   AssistantReply,
   AuthResult,
   Meta,
-  Session,
+  SessionDetail,
+  SessionPage,
   UserProfile,
 } from "@/lib/types";
 
@@ -37,8 +38,6 @@ export function setAuthToken(token: string | null) {
 export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
-
-export const photoUrl = (path: string) => `${baseUrl}${path}`;
 
 export const legalUrl = (path: "/privacy" | "/terms" | "/account-deletion") => `${baseUrl}${path}`;
 
@@ -152,19 +151,29 @@ export function prefsQuery(profile: UserProfile | null): URLSearchParams {
   return params;
 }
 
+export interface SessionFilters {
+  sport?: string;
+  city?: string;
+  day?: string;
+  slot?: string;
+  q?: string;
+}
+
+const PAGE_SIZE = 30;
+
 export const api = {
   meta: () => request<Meta>("/meta"),
 
-  sessions: (filters: { sport?: string; day?: string; q?: string }, profile: UserProfile | null) => {
+  sessions: (filters: SessionFilters, profile: UserProfile | null, offset = 0) => {
     const params = prefsQuery(profile);
-    if (filters.sport) params.set("sport", filters.sport);
-    if (filters.day) params.set("day", filters.day);
-    if (filters.q?.trim()) params.set("q", filters.q.trim());
-    return request<{ sessions: Session[]; total: number }>(`/sessions?${params}`);
+    for (const [key, value] of Object.entries(filters)) if (value?.trim()) params.set(key, value.trim());
+    params.set("limit", String(PAGE_SIZE));
+    params.set("offset", String(offset));
+    return request<SessionPage>(`/sessions?${params}`);
   },
 
   session: (id: string, profile: UserProfile | null) =>
-    request<{ session: Session }>(`/sessions/${id}?${prefsQuery(profile)}`),
+    request<{ session: SessionDetail }>(`/sessions/${id}?${prefsQuery(profile)}`),
 
   register: (body: { email: string; password: string; name: string }) =>
     request<AuthResult>("/auth/register", { method: "POST", body: JSON.stringify(body) }),
@@ -202,15 +211,6 @@ export const api = {
   deleteAccount: (password?: string) =>
     request<{ deleted: true }>("/auth/me", { method: "DELETE", body: JSON.stringify({ password }) }),
 
-  join: (
-    id: string,
-    body: { name?: string; contact: string; note?: string; deviceId: string }
-  ) =>
-    request<{
-      registration: { id: string; status: "confirmed"; createdAt: string };
-      session: Session;
-    }>(`/sessions/${id}/join`, { method: "POST", body: JSON.stringify(body) }),
-
-  assistant: (body: { text: string; history: string[]; defaults: unknown }) =>
+  assistant: (body: { text: string; history: string[]; defaults: unknown; shown?: string[]; focusId?: string | null }) =>
     request<AssistantReply>("/assistant", { method: "POST", body: JSON.stringify(body) }),
 };

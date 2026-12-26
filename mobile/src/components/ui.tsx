@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -9,7 +10,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { photoUrl } from "@/lib/api";
 import { colors, radius, space } from "@/lib/theme";
 
 export function Button({
@@ -54,10 +54,12 @@ export function Button({
 export function Chip({
   label,
   selected,
+  icon,
   onPress,
 }: {
   label: string;
   selected?: boolean;
+  icon?: keyof typeof Ionicons.glyphMap;
   onPress?: () => void;
 }) {
   return (
@@ -68,14 +70,53 @@ export function Chip({
       style={[styles.chip, selected && styles.chipSelected]}
     >
       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{label}</Text>
+      {icon && <Ionicons name={icon} size={14} color={selected ? "#fff" : colors.navy} />}
     </Pressable>
   );
 }
 
-export function SessionPhoto({ path, label, style }: { path: string; label: string; style?: StyleProp<ViewStyle> }) {
+const SPORT_ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  羽球: "tennisball-outline",
+  匹克球: "tennisball-outline",
+  桌球: "tennisball-outline",
+  排球: "football-outline",
+  籃球: "basketball-outline",
+  棒球: "baseball-outline",
+  場館: "business-outline",
+};
+
+/** The team's own photo, or a plain sport tile when it has none or the photo fails to load. */
+export function SessionPhoto({
+  uri,
+  sport,
+  label,
+  size = "large",
+  style,
+}: {
+  uri: string | null;
+  sport: string;
+  label: string;
+  size?: "large" | "small";
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const small = size === "small";
   return (
-    <View style={[styles.photo, style]}>
-      <Image source={{ uri: photoUrl(path) }} style={styles.photoImage} resizeMode="cover" accessibilityLabel={`${label} 的照片`} />
+    <View style={[small ? styles.photoSmall : styles.photo, style]}>
+      {uri && uri !== failedUri ? (
+        <Image
+          source={{ uri }}
+          style={styles.photoImage}
+          resizeMode="cover"
+          onError={() => setFailedUri(uri)}
+          accessibilityLabel={`${label} 的照片`}
+        />
+      ) : (
+        <View style={styles.photoEmpty}>
+          <Ionicons name={SPORT_ICONS[sport] ?? "people-outline"} size={small ? 26 : 40} color={colors.skyDark} />
+          <Text style={styles.photoEmptyText}>{sport}</Text>
+        </View>
+      )}
     </View>
   );
 }
@@ -148,7 +189,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
+  photoSmall: { width: 84, height: 84, borderRadius: radius.md, overflow: "hidden", backgroundColor: colors.sky50 },
   photoImage: { width: "100%", height: "100%" },
+  photoEmpty: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, backgroundColor: colors.sky50 },
+  photoEmptyText: { fontSize: 12, fontWeight: "700", color: colors.skyDark },
   button: {
     minHeight: 46,
     borderRadius: radius.md,
@@ -158,6 +202,9 @@ const styles = StyleSheet.create({
   },
   buttonText: { fontSize: 15, fontWeight: "700" },
   chip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radius.pill,
