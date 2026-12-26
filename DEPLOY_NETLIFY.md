@@ -46,6 +46,7 @@ Netlify 後台 → 你的站點 → **Site configuration** → **Environment var
 | `NEXT_PUBLIC_CREWPLAY_SITE_URL` | `https://www.crewplay.tw` |
 | `NEXT_PUBLIC_LINE_OA_URL` | LINE OA 連結 |
 | `LINE_NOTIFY_TOKEN` | 選填，週報 LINE 推送 |
+| `ASSISTANT_LLM_API_KEY` | 選填，AI 助理改用模型潤飾回答（OpenAI），沒有設定時用規則版 |
 
 設定後：**Deploys** → **Trigger deploy** → **Deploy site** 重新部署。
 
@@ -59,6 +60,7 @@ Netlify 後台 → 你的站點 → **Site configuration** → **Environment var
 
 - `https://你的站名.netlify.app/login` 可登入
 - `/crm`、`/aar`、`/demo`、`/qr` 正常
+- `/api/mobile/v1/sessions` 的 `total` 接近官網的揪團數，且 `stale` 為 `false`（揪團資料自動保存在 Netlify Blobs，不需設定）
 - `/demo/[slug]`、`/api/qr/[code]` 公開可存取
 
 ## 替代：Git 連動（免 CLI）
