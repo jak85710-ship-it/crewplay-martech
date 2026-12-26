@@ -30,7 +30,7 @@ export default function Profile() {
     try {
       await api.deleteAccount(account?.hasPassword ? deletePassword : undefined);
       reset();
-      router.replace("/auth");
+      router.replace("/");
     } catch (err) {
       setDeleteError(err instanceof Error ? err.message : "刪除失敗，請稍後再試");
       setDeleteBusy(false);
@@ -86,6 +86,22 @@ export default function Profile() {
     }
   };
 
+  if (!account) {
+    return (
+      <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={styles.content}>
+        <Card style={{ gap: space.sm }}>
+          <Text style={styles.name}>尚未登入</Text>
+          <Text style={styles.muted}>不登入也能找球局、問 AI 助理。登入後可以儲存偏好，球局會依你的條件排序。</Text>
+          <Button label="登入或註冊" onPress={() => router.push("/auth")} style={{ marginTop: space.xs }} />
+        </Card>
+        <SupportCard lineOaUrl={meta?.lineOaUrl} />
+        <Card>
+          <LegalLinks />
+        </Card>
+        <Text style={styles.version}>CrewPlay App 1.0.0</Text>
+      </ScrollView>
+    );
+  }
   if (!profile) return null;
 
   return (
@@ -165,15 +181,7 @@ export default function Profile() {
         </Card>
       </View>
 
-      {meta?.lineOaUrl ? (
-        <View>
-          <SectionTitle>需要協助？</SectionTitle>
-          <Card style={{ gap: space.sm }}>
-            <Text style={styles.muted}>App 或球局問題，都可以透過 LINE 官方帳號詢問。</Text>
-            <Button label="加入 LINE 官方帳號" variant="secondary" onPress={() => void Linking.openURL(meta.lineOaUrl!)} />
-          </Card>
-        </View>
-      ) : null}
+      <SupportCard lineOaUrl={meta?.lineOaUrl} />
 
       {__DEV__ && (
         <View>
@@ -204,7 +212,7 @@ export default function Profile() {
         variant="secondary"
         onPress={() => {
           signOut();
-          router.replace("/auth");
+          router.replace("/");
         }}
       />
       <Button
@@ -212,21 +220,14 @@ export default function Profile() {
         variant="danger"
         onPress={() => {
           reset();
-          router.replace("/auth");
+          router.replace("/");
         }}
       />
 
       <View>
         <SectionTitle>帳號與隱私</SectionTitle>
         <Card style={{ gap: space.sm }}>
-          <View style={styles.legalRow}>
-            <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/privacy"))}>
-              隱私權政策
-            </Text>
-            <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/terms"))}>
-              服務條款
-            </Text>
-          </View>
+          <LegalLinks />
           {confirmingDelete ? (
             <>
               <Text style={styles.warn}>刪除後，你的帳號、登入方式與偏好會立即移除，且無法復原。</Text>
@@ -268,6 +269,34 @@ export default function Profile() {
 
       <Text style={styles.version}>CrewPlay App 1.0.0</Text>
     </ScrollView>
+  );
+}
+
+function SupportCard({ lineOaUrl }: { lineOaUrl?: string | null }) {
+  return (
+    <View>
+      <SectionTitle>需要協助？</SectionTitle>
+      <Card style={{ gap: space.sm }}>
+        <Text style={styles.muted}>App 或球局問題，都可以告訴我們。</Text>
+        {lineOaUrl ? (
+          <Button label="加入 LINE 官方帳號" variant="secondary" onPress={() => void Linking.openURL(lineOaUrl)} />
+        ) : null}
+        <Button label="其他聯絡方式" variant="secondary" onPress={() => void Linking.openURL(legalUrl("/support"))} />
+      </Card>
+    </View>
+  );
+}
+
+function LegalLinks() {
+  return (
+    <View style={styles.legalRow}>
+      <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/privacy"))}>
+        隱私權政策
+      </Text>
+      <Text style={styles.link} onPress={() => void Linking.openURL(legalUrl("/terms"))}>
+        服務條款
+      </Text>
+    </View>
   );
 }
 

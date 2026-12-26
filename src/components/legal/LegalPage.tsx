@@ -4,16 +4,14 @@ import { BrandLogo } from "@/components/brand/BrandLogo";
 export const LEGAL_UPDATED = "2026 年 12 月 24 日";
 
 export function SupportContact() {
-  const email = process.env.NEXT_PUBLIC_CREWPLAY_SUPPORT_EMAIL;
+  const email = process.env.NEXT_PUBLIC_CREWPLAY_SUPPORT_EMAIL || "crew.matchplay@gmail.com";
   const line = process.env.NEXT_PUBLIC_LINE_OA_URL;
   const site = process.env.NEXT_PUBLIC_CREWPLAY_SITE_URL ?? "https://www.crewplay.tw";
   return (
     <ul className="list-disc space-y-1 pl-5">
-      {email && (
-        <li>
-          Email：<a className="text-brand-600 underline" href={`mailto:${email}`}>{email}</a>
-        </li>
-      )}
+      <li>
+        Email：<a className="text-brand-600 underline" href={`mailto:${email}`}>{email}</a>
+      </li>
       {line && (
         <li>
           LINE 官方帳號：<a className="text-brand-600 underline" href={line}>{line}</a>

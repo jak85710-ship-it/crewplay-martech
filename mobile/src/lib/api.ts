@@ -39,7 +39,7 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-export const legalUrl = (path: "/privacy" | "/terms" | "/account-deletion") => `${baseUrl}${path}`;
+export const legalUrl = (path: "/privacy" | "/terms" | "/account-deletion" | "/support") => `${baseUrl}${path}`;
 
 export function getApiBaseUrl() {
   return baseUrl;

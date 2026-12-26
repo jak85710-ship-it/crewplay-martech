@@ -60,6 +60,8 @@ eas submit --platform android --profile production
 - **Apple 登入尚未在實機測試**：伺服器端的簽章、發行者、audience、到期驗證已用本機產生的金鑰測過（`node --experimental-strip-types scripts/apple-token-test.mjs`），但需要 EAS 打出的 iOS 開發版或 TestFlight 版在實機走一次。
 - **帳號刪除**：App 內已有「我的 → 刪除帳號」，網頁說明頁為 `/account-deletion`（Google Play 資料安全表單需要填這個網址）。
 - **隱私權政策網址**：`https://<正式網域>/privacy`（兩家商店都要填）。
+- **不強制登入（Apple 5.1.1(v)）**：看球局、詳情與 AI 助理都不需要登入，只有儲存偏好需要。
+- **支援網址**：`https://<正式網域>/support`（App Store 必填）。
 - **審核員測試帳號**：請先建立一組 Email 與密碼帳號，填在 App Store Connect 的「App 審核資訊」與 Play Console 的「App 存取權」。不要只給 LINE 登入。
 - **隱私權政策與服務條款內容**是依目前的功能撰寫的草稿，上架前請讓熟悉台灣個資法的人看過，並確認客服信箱已設定。
 - 目前 App 不處理付款，因此不需要 In-App Purchase。若日後加入線上付款，實體活動預約屬於實體服務，可以用外部金流，但仍需先確認審核規範。
@@ -89,7 +91,7 @@ CrewPlay 讓你用幾個簡單的偏好，找到適合你的運動球局。
 - 球局頁面清楚列出時間、場地、費用與團主的介紹
 - 一鍵前往 CrewPlay 官網預約（需要官網的 LINE 或 Email 登入）
 - AI 助理用對話幫你挑選球局，也能回答報名與取消的問題
-- 支援 Apple、LINE 或 Email 登入
+- 不登入也能找球局；用 Apple、LINE 或 Email 登入後可以儲存偏好
 
 目前以羽球最多，也有匹克球、排球、桌球等球局。
 

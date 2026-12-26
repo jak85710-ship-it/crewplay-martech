@@ -104,7 +104,16 @@ export default function Explore() {
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.sub}>
-          嗨，{profile?.name}。依你的偏好（{profile?.sport}、{profile?.city}）排序
+          {profile ? (
+            `嗨，${profile.name}。依你的偏好（${profile.sport}、${profile.city}）排序`
+          ) : (
+            <>
+              <Text style={styles.login} onPress={() => router.push("/auth")} accessibilityRole="link">
+                登入
+              </Text>
+              並設定偏好，就會優先列出適合你的球局
+            </>
+          )}
         </Text>
         <TextInput
           value={query}
@@ -238,6 +247,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg },
   header: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   sub: { fontSize: 13, color: colors.muted },
+  login: { color: colors.skyDark, fontWeight: "700", textDecorationLine: "underline" },
   search: {
     backgroundColor: colors.card,
     borderWidth: 1,

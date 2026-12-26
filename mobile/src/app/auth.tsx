@@ -7,11 +7,17 @@ import { api, legalUrl } from "@/lib/api";
 import * as AppleAuthentication from "expo-apple-authentication";
 import { isAppleLoginAvailable, startAppleLogin } from "@/lib/apple-login";
 import { startLineLogin } from "@/lib/line-login";
+import { goHome } from "@/lib/navigation";
 import { colors, radius, space } from "@/lib/theme";
-import type { Meta } from "@/lib/types";
+import type { AuthResult, Meta } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
 type Mode = "login" | "register";
+
+function afterSignIn(result: AuthResult) {
+  if (result.profile) goHome();
+  else router.replace("/onboarding");
+}
 
 export default function Auth() {
   const { signIn } = useAppState();
@@ -39,7 +45,7 @@ export default function Auth() {
       const result = await startAppleLogin();
       if (result) {
         signIn(result);
-        router.replace(result.profile ? "/" : "/onboarding");
+        afterSignIn(result);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Apple 登入失敗，請稍後再試");
@@ -59,7 +65,7 @@ export default function Auth() {
       const result = await startLineLogin(meta?.lineChannelId);
       if (result) {
         signIn(result);
-        router.replace(result.profile ? "/" : "/onboarding");
+        afterSignIn(result);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "LINE 登入失敗，請稍後再試");
@@ -79,7 +85,7 @@ export default function Auth() {
         ? await api.register({ email: email.trim(), password, name: name.trim() })
         : await api.login({ email: email.trim(), password });
       signIn(result);
-      router.replace(result.profile ? "/" : "/onboarding");
+      afterSignIn(result);
     } catch (err) {
       setError(err instanceof Error ? err.message : "登入失敗，請稍後再試");
     } finally {
@@ -185,6 +191,11 @@ export default function Auth() {
               《隱私權政策》
             </Text>
           </Text>
+          <Button
+            label="先不登入，直接看球局"
+            variant="ghost"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>

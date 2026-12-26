@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Redirect, router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Button, Card, Empty, ErrorState, SectionTitle, SessionPhoto, Tag } from "@/components/ui";
@@ -9,13 +9,7 @@ import { colors, space } from "@/lib/theme";
 import type { SessionDetail } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
-export default function SessionDetailGate() {
-  const { account } = useAppState();
-  if (!account) return <Redirect href="/auth" />;
-  return <SessionDetailScreen />;
-}
-
-function SessionDetailScreen() {
+export default function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { profile } = useAppState();
   const [session, setSession] = useState<SessionDetail | null>(null);
