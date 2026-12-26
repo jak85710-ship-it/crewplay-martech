@@ -11,6 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button, Chip, SectionTitle } from "@/components/ui";
+import { goHome } from "@/lib/navigation";
 import { BUDGETS, CITIES, DAYS, LEVELS, SLOTS, SPORTS } from "@/lib/options";
 import { colors, radius, space } from "@/lib/theme";
 import type { Day, Level, Slot, Sport } from "@/lib/types";
@@ -40,7 +41,7 @@ export default function Onboarding() {
       return;
     }
     saveProfile({ name: name.trim(), contact: profile?.contact ?? "", sport, city, level, days, slots, budgetMax });
-    router.replace("/");
+    goHome();
   };
 
   return (

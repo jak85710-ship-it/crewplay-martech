@@ -37,8 +37,7 @@ export default function TabsLayout() {
       </View>
     );
   }
-  if (!account) return <Redirect href="/auth" />;
-  if (!profile) return <Redirect href="/onboarding" />;
+  if (account && !profile) return <Redirect href="/onboarding" />;
 
   return (
     <Tabs

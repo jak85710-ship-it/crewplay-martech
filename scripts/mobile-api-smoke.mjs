@@ -227,7 +227,7 @@ check("apple：缺少 token 回 400", (await post("/auth/apple", {})).status ===
 check("apple：帳號可刪除且不需密碼", (await del(apple1.data.token)).status === 200 && (await me(apple1.data.token)).status === 401);
 await del(apple3.data.token);
 
-for (const path of ["/privacy", "/terms", "/account-deletion"]) {
+for (const path of ["/privacy", "/terms", "/account-deletion", "/support"]) {
   const page = await fetch(`${base}${path}`, { redirect: "manual" });
   check(`法律頁面可公開讀取：${path}`, page.status === 200 && (await page.text()).includes("CrewPlay"));
 }

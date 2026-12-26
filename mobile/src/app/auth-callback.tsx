@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, StyleSheet, Text, View } from "react-native";
 import { Button } from "@/components/ui";
 import { finishReturnedLineLogin } from "@/lib/line-login";
+import { goHome } from "@/lib/navigation";
 import { colors, space } from "@/lib/theme";
 import { useAppState } from "@/state/app-state";
 
@@ -21,7 +22,8 @@ export default function AuthCallback() {
         const { result, link } = await finishReturnedLineLogin();
         if (!active) return;
         signIn(result);
-        router.replace(link ? "/profile" : result.profile ? "/" : "/onboarding");
+        if (link || result.profile) goHome(link ? "/profile" : "/");
+        else router.replace("/onboarding");
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "LINE 登入失敗，請稍後再試");
       }
