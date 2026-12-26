@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAccountStore, LineAlreadyLinkedError } from "@/lib/mobile/accounts";
+import { LineAlreadyLinkedError } from "@/lib/mobile/accounts";
 import { readBlob, signBlob } from "@/lib/mobile/auth";
+import { LINE_LINKED_ELSEWHERE, resolveLineAccount } from "@/lib/mobile/line-account";
 import { CALLBACK_PATH, publicOrigin, returnUrl, type ReturnTarget } from "@/lib/mobile/line-flow";
 import { getLineLoginProvider } from "@/lib/mobile/line-login";
 
@@ -39,24 +40,12 @@ export async function GET(request: NextRequest) {
       redirectUri: `${origin}${CALLBACK_PATH}`,
       nonce: state.nonce,
     });
-    const store = getAccountStore();
-
-    let userId: string;
-    if (state.link) {
-      const existing = await store.findByLineId(identity.lineUserId);
-      if (existing && existing.id !== state.link) return back({ error: "這個 LINE 帳號已經綁定在其他帳號" });
-      if (!existing) await store.attachLine(state.link, identity.lineUserId);
-      userId = state.link;
-    } else {
-      const existing = await store.findByLineId(identity.lineUserId);
-      userId = (existing ?? (await store.create({ name: identity.displayName, lineUserId: identity.lineUserId }))).id;
-    }
-
+    const userId = await resolveLineAccount(identity, state.link);
     const ticket = signBlob("line-ticket", { uid: userId, cv: state.cv }, 2 * 60_000);
     return back({ ticket });
   } catch (err) {
+    if (err instanceof LineAlreadyLinkedError) return back({ error: LINE_LINKED_ELSEWHERE });
     console.error("line callback failed", err);
-    if (err instanceof LineAlreadyLinkedError) return back({ error: "這個 LINE 帳號已經綁定在其他帳號" });
     return back({ error: "LINE 登入失敗，請稍後再試" });
   }
 }

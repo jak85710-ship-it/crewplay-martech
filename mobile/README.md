@@ -63,7 +63,7 @@ npx expo start
 App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設定運動偏好。偏好會存在帳號上，換裝置登入會自動帶回；報名時會把帳號 Email 寫進後台名單備註。
 
 - 這是球友專用的帳號，**不使用 Supabase Auth**。後台登入用的是 Supabase Auth，若把球友也放進去，球友就能登入後台，所以兩者刻意分開。
-- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）、`/auth/credentials`（LINE 帳號補上 Email 登入）、`/auth/line/start`／`/auth/line/callback`／`/auth/line/exchange`（LINE 登入與綁定）。報名 `POST /sessions/:id/join` 需帶 `Authorization: Bearer <token>`。
+- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）、`/auth/credentials`（LINE 帳號補上 Email 登入）、`/auth/line/start`／`/auth/line/callback`／`/auth/line/exchange`（瀏覽器流程的 LINE 登入與綁定）、`/auth/line/native`（LINE 原生 SDK 的登入與綁定）。報名 `POST /sessions/:id/join` 需帶 `Authorization: Bearer <token>`。
 - 密碼用 scrypt 雜湊；登入憑證是 HMAC 簽章的 token，30 天有效。登入與註冊有頻率限制。
 - 本機開發不用設定任何東西，帳號存在 `.data/app-users.json`（已被 git 忽略）。
 - 部署到 Netlify 等無伺服器環境需要三項設定：
@@ -80,6 +80,15 @@ App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設�
 - **不會用 LINE 回傳的 Email 自動合併帳號。** 這個 App 目前不驗證 Email，如果自動合併，有人可以先用別人的 Email 註冊，等本人用 LINE 登入後仍握有密碼。要合併只能由已登入的本人主動綁定。
 - 流程是 OAuth 2.0 / OpenID Connect：伺服器產生簽章的 state，LINE 回呼 `/api/mobile/v1/auth/line/callback`，伺服器用授權碼換 id_token 並驗證（含 nonce），再導回 App 並帶一張 2 分鐘有效的 ticket。ticket 要搭配 App 一開始產生、只存在該裝置的 verifier 才能換成登入 token，所以別人拿到你的回呼網址也無法登入。回呼網址是由伺服器固定組出來的，沒有開放轉址的風險。
 - 網頁版會離開 App 到 LINE 再回到 `/app/auth-callback`；手機版用系統瀏覽器視窗（`expo-web-browser`），回到 `crewplay://auth-callback`。
+
+### 原生 SDK 登入（`POST /auth/line/native`）
+
+給使用 LINE 原生 SDK 的 App 版本，LINE App 會直接開回 CrewPlay，不經過瀏覽器：
+
+- App 送出 SDK 給的 `{ idToken, nonce }`。伺服器用自己的 Channel ID 與 nonce 向 LINE 的 verify 端點驗證，只採用 LINE 回覆的身分，不採用 App 自報的使用者 ID 或名稱。
+- 沒帶 `Authorization` 是登入（第一次會建立帳號），帶了就是把 LINE 綁定到該帳號。成功時回傳格式與 `/auth/line/exchange` 相同。
+- 錯誤：缺欄位或 LINE 不接受這個 token 回 400、登入憑證失效回 401、LINE 已綁在其他帳號回 409、連不到 LINE 回 503。
+- `/meta` 的 `lineChannelId` 是 Channel ID（不是機密），只有設定了真正的頻道才有值，否則為 `null`，App 就改用瀏覽器流程。舊版 App 不讀這個欄位，不受影響。
 
 ### 申請與設定
 
@@ -101,6 +110,10 @@ App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設�
 ```bash
 # 後端 API（需先 npm run dev）
 npm run mobile:smoke     # 在專案根目錄；會建立一筆測試名單
+
+# 選用：以假的 LINE 驗證回應測試「已設定頻道」的原生登入（Channel ID 與 secret 用假值即可）
+LINE_LOGIN_CHANNEL_ID=1234567890 LINE_LOGIN_CHANNEL_SECRET=dummy NODE_OPTIONS="--import $PWD/scripts/line-verify-stub.mjs" npm run dev
+LINE_STUB=1 npm run mobile:smoke
 
 # App
 cd mobile
