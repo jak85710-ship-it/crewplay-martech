@@ -46,7 +46,17 @@
     "experiments": {
       "typedRoutes": true
     },
-    "extra": {},
-    "description": "CrewPlay 讓你快速找到附近的羽球、桌球、籃球與匹克球球局，並直接線上預約。"
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "114499c5-7d39-4c96-9d04-1a1eb493b024"
+      }
+    },
+    "description": "CrewPlay 讓你快速找到附近的羽球、桌球、籃球與匹克球球局，並直接線上預約。",
+    "owner": "jayenli125s-team"
   }
 }
