@@ -33,6 +33,8 @@ export interface TeamCard {
   subtitle: string;
   score: number;
   reasons: string[];
+  /** Only the reasons where the team is not what was asked for, or does not say. */
+  differs: string[];
   sport: string;
   photoUrl: string | null;
   when: string;
@@ -78,7 +80,7 @@ function preferences(d: AssistantDefaults = {}): Preferences {
   };
 }
 
-function toCard({ team, score, reasons }: Hit, info: BookingInfo | null | undefined): TeamCard {
+function toCard({ team, score, reasons, differs }: Hit, info: BookingInfo | null | undefined): TeamCard {
   const when = whenText(team);
   const place = placeText(team);
   return {
@@ -88,6 +90,7 @@ function toCard({ team, score, reasons }: Hit, info: BookingInfo | null | undefi
     subtitle: [clip(when, 40), place, team.fee.label ? clip(team.fee.label, 20) : "費用未標示"].join(" · "),
     score,
     reasons,
+    differs,
     sport: team.sport,
     photoUrl: team.photo,
     when: clip(when, 60),

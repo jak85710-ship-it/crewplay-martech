@@ -11,6 +11,8 @@ export interface Hit {
   team: Team;
   score: number;
   reasons: string[];
+  /** The part of `reasons` where the team differs from the request or its text does not say. */
+  differs: string[];
   /** Conditions this team misses, or whose value its text does not state. */
   misses: Key[];
   unknown: Key[];
@@ -129,10 +131,12 @@ function toHit(team: Team, c: Conditions): Hit {
       .filter(([k]) => !(k === "district" && wrongCity))
       .map(([k, v]) => explain(team, k, v, c))
      .filter((x): x is string => Boolean(x));
+  const differs = [...text("no").map((r) => `但${r}`), ...text("unknown")];
   return {
     team,
     score: total ? Math.round((got / total) * 100) : 0,
-    reasons: [...text("no").map((r) => `但${r}`), ...text("unknown"), ...text("yes")],
+    reasons: [...differs, ...text("yes")],
+    differs,
     misses: by("no").map(([k]) => k),
     unknown: by("unknown").map(([k]) => k),
   };

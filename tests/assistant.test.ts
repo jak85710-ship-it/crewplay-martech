@@ -70,13 +70,13 @@ test("沒有符合時說明要放寬什麼，並列出最接近的真實揪團",
   const r = await ask({ text: "台東羽球" });
   assert.match(r.reply, /目前沒有符合「台東縣・羽球」/);
   assert.ok(r.quickReplies.includes("不限地區"));
-  assert.ok(r.recommendations[0].reasons.some((x) => x.startsWith("但在")));
+  assert.ok(r.recommendations[0].differs.some((x) => x.startsWith("但在")));
 });
 
 test("沒寫星期的團要標明，不當成符合", async () => {
   const r = await ask({ text: "台中潭子 週日 晚上 羽球" });
   assert.match(r.reply, /可能可以|沒寫星期幾/);
-  assert.ok(r.recommendations.every((c) => c.reasons.includes("沒寫星期幾")));
+  assert.ok(r.recommendations.every((c) => c.differs.includes("沒寫星期幾")));
 });
 
 test("舊版 App 只送歷史訊息，也能回答「第一個」", async () => {
