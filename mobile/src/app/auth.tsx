@@ -8,6 +8,7 @@ import * as AppleAuthentication from "expo-apple-authentication";
 import { isAppleLoginAvailable, startAppleLogin } from "@/lib/apple-login";
 import { startLineLogin } from "@/lib/line-login";
 import { colors, radius, space } from "@/lib/theme";
+import type { Meta } from "@/lib/types";
 import { useAppState } from "@/state/app-state";
 
 type Mode = "login" | "register";
@@ -20,7 +21,8 @@ export default function Auth() {
   const [name, setName] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [lineMode, setLineMode] = useState<"line" | "mock" | null>(null);
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const lineMode = meta?.lineLogin ?? null;
   const [lineLoading, setLineLoading] = useState(false);
 
   const [appleAvailable, setAppleAvailable] = useState(false);
@@ -47,14 +49,14 @@ export default function Auth() {
   };
 
   useEffect(() => {
-    api.meta().then((m) => setLineMode(m.lineLogin)).catch(() => setLineMode(null));
+    api.meta().then(setMeta).catch(() => setMeta(null));
   }, []);
 
   const loginWithLine = async () => {
     setError(null);
     setLineLoading(true);
     try {
-      const result = await startLineLogin();
+      const result = await startLineLogin(meta?.lineChannelId);
       if (result) {
         signIn(result);
         router.replace(result.profile ? "/" : "/onboarding");
