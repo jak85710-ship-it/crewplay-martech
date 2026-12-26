@@ -58,6 +58,7 @@ export interface SessionPage {
 export interface Recommendation {
   id: string;
   title: string;
+  /** How the team compares with what was asked, including where it differs. */
   reasons: string[];
   sport: Sport;
   photoUrl: string | null;
@@ -65,6 +66,8 @@ export interface Recommendation {
   place: string;
   feeLabel: string | null;
   nextDate: string | null;
+  /** The official next slot disagrees with the organiser's text. */
+  nextConflict: boolean;
   datedText: string | null;
 }
 

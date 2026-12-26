@@ -155,7 +155,7 @@ export default function Assistant() {
         {quickReplies.length > 0 && (
           <View style={styles.quick}>
             {quickReplies.map((q) => (
-              <Chip key={q} label={q} onPress={() => send(q)} />
+              <Chip key={q} label={q} onPress={() => (q === "重新開始" ? startOver() : send(q))} />
             ))}
           </View>
         )}
@@ -204,8 +204,12 @@ function TeamCard({ team }: { team: Recommendation }) {
         {team.datedText ? (
           <Text style={styles.teamWarning}>介紹寫的是 {team.datedText}，請先確認是否還有開團</Text>
         ) : team.nextDate ? (
-          <Text style={styles.teamNext}>官網下一場次 {team.nextDate}</Text>
+          <Text style={team.nextConflict ? styles.teamWarning : styles.teamNext}>
+            官網下一場次 {team.nextDate}
+            {team.nextConflict ? "，和團主的介紹不同，請先確認" : ""}
+          </Text>
         ) : null}
+        {team.reasons.length > 0 && <Text style={styles.teamReason}>{team.reasons.join("、")}</Text>}
       </View>
     </Pressable>
   );
@@ -236,6 +240,7 @@ const styles = StyleSheet.create({
   teamMeta: { fontSize: 13, color: colors.muted },
   teamFee: { fontSize: 14, fontWeight: "700", color: colors.navy },
   teamNext: { fontSize: 12, color: colors.skyDark },
+  teamReason: { fontSize: 12, color: colors.navy2 },
   teamWarning: { fontSize: 12, color: colors.warning },
   composer: { borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.card, padding: space.md, gap: space.sm },
   quick: { flexDirection: "row", flexWrap: "wrap", gap: space.sm },
