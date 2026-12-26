@@ -11,7 +11,7 @@ export default function TermsPage() {
       <section>
         <h2>服務內容</h2>
         <p>
-          CrewPlay 協助球友搜尋球局並向主揪或場館預約。球局由主揪或場館舉辦，內容、時間、費用與名額以球局頁面為準，實際活動與收費由主揪或場館負責，CrewPlay 不是活動的主辦方。
+          CrewPlay 協助球友搜尋球局，並前往 CrewPlay 官網預約。球局由主揪或場館舉辦，App 顯示的內容來自官網公開的揪團資料，時間、費用與名額以官網和主揪的說明為準，實際活動與收費由主揪或場館負責，CrewPlay 不是活動的主辦方。
         </p>
       </section>
 
@@ -27,7 +27,7 @@ export default function TermsPage() {
       <section>
         <h2>預約與費用</h2>
         <p>
-          在 App 送出報名，代表你向主揪或場館表達參加意願，主揪或場館會透過你留的聯絡方式與你確認。報名後如果無法出席，請盡早通知主揪。目前 App 不處理付款，費用請依主揪或場館的說明支付。
+          App 會開啟 CrewPlay 官網的預約頁，報名在官網完成，並適用<a className="text-brand-600 underline" href="https://crewplay.tw/terms">官網的服務條款</a>與取消規則，是否成功以官網顯示為準。App 不處理付款，費用請依主揪或場館的說明支付。
         </p>
       </section>
 

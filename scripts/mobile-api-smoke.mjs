@@ -20,27 +20,45 @@ const put = send("PUT");
 const me = (token) => req("/auth/me", token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
 
 const meta = await req("/meta");
-check("meta：回傳選項與網頁版連結", meta.status === 200 && meta.data.sports.length === 4 && meta.data.webUrl && meta.headers.get("access-control-allow-origin"));
+check("meta：回傳選項與網頁版連結", meta.status === 200 && meta.data.sports.length >= 8 && meta.data.cities.length >= 14 && meta.data.webUrl && meta.headers.get("access-control-allow-origin"));
 
 const preflight = await req("/sessions", { method: "OPTIONS" });
 check("CORS 預檢回 204", preflight.status === 204);
 
 const all = await req("/sessions");
-check("sessions：列出全部球局", all.status === 200 && all.data.total >= 10);
+const list = all.data.sessions ?? [];
+check("sessions：列出官網的真實揪團，不含示範資料", all.status === 200 && all.data.total >= 100 && all.data.total === list.length && all.data.sample === false && list.every((s) => /^[0-9a-f-]{36}$/.test(s.id)), JSON.stringify(all.data).slice(0, 300));
+check("sessions：舊版 App 會直接顯示的欄位都有值", list.every((s) => [s.venue, s.host, s.sport, s.city, s.day, s.timeLabel, s.level, s.spotsLeft].every((v) => typeof v === "string" && v) && s.price != null));
+check("sessions：篩選選項的數量加總等於全部", all.data.facets.sports.reduce((n, f) => n + f.count, 0) === all.data.total && all.data.facets.cities.reduce((n, f) => n + f.count, 0) === all.data.total);
 
 const filtered = await req("/sessions?sport=羽球&city=新北市");
 check("sessions：篩選運動與地區", filtered.data.sessions.every((s) => s.sport === "羽球" && s.city === "新北市") && filtered.data.total > 0);
+check("sessions：官網的「臺」寫法也能篩選", (await req("/sessions?city=臺中市")).data.total === (await req("/sessions?city=台中市")).data.total);
+check("sessions：篩選後的數量跟著其他條件變", filtered.data.facets.sports.find((f) => f.name === "羽球").count === filtered.data.total && filtered.data.facets.cities.find((f) => f.name === "新北市").count === filtered.data.total);
+const byDay = await req("/sessions?day=週六&slot=evening");
+check("sessions：星期與時段只回傳介紹有寫明的", byDay.data.sessions.every((s) => s.daysLabel) && typeof byDay.data.unknownDay === "number");
 
-const ranked = await req("/sessions?pSport=羽球&pCity=新北市&pDistrict=板橋&pLevel=intermediate&pDays=週三&pSlots=evening&pBudget=200");
-check("sessions：依偏好排序，板橋週三晚上中階排第一", ranked.data.sessions[0].id === "s1" && ranked.data.sessions[0].match.score === 100);
+const ranked = await req("/sessions?pSport=羽球&pCity=高雄市&pLevel=intermediate&pDays=週三&pSlots=evening&pBudget=250");
+const scores = ranked.data.sessions.map((s) => s.match.score);
+check("sessions：依偏好排序", ranked.data.sessions[0].sport === "羽球" && ranked.data.sessions[0].city === "高雄市" && scores.every((n, i) => !i || scores[i - 1] >= n));
 
-const search = await req("/sessions?q=桌球館");
-check("sessions：關鍵字搜尋", search.data.sessions.length >= 1 && search.data.sessions.every((s) => s.venue.includes("桌球")));
+const paged = await req("/sessions?limit=20&offset=20");
+check("sessions：分頁與完整清單的順序一致", paged.data.sessions.length === 20 && paged.data.total === all.data.total && paged.data.sessions[0].id === list[20].id);
 
-const detail = await req("/sessions/s1");
-check("sessions/[id]：取得詳情", detail.status === 200 && detail.data.session.venue.includes("板橋"));
+const search = await req(`/sessions?q=${encodeURIComponent(list[0].venue)}`);
+check("sessions：關鍵字搜尋", search.data.sessions.some((s) => s.id === list[0].id));
+check("sessions：找不到時回空清單", (await req("/sessions?q=沒有這個場館")).data.total === 0);
+
+const detail = await req(`/sessions/${list[0].id}`);
+const team = detail.data.session;
+check("sessions/[id]：詳情含原文、地圖與官網預約頁", detail.status === 200 && team.venue === list[0].venue && team.introduce && team.mapsUrl.startsWith("https://www.google.com/maps/") && team.bookingUrl.endsWith(`/book/${team.id}`), JSON.stringify(detail.data).slice(0, 400));
+check("sessions/[id]：官網場次讀不到時不自行推算", team.booking.available ? team.booking.next === null || /^\d{4}-\d{2}-\d{2}$/.test(team.booking.next.date) : team.booking.next === null);
 const missing = await req("/sessions/nope");
-check("sessions/[id]：不存在回 404", missing.status === 404);
+check("sessions/[id]：不存在回 404", missing.status === 404 && (await req("/sessions/s1")).status === 404);
+
+const withPhoto = list.find((s) => s.photo);
+const photo = await fetch(`${base}${withPhoto.photo}`, { redirect: "manual" });
+check("photo：舊版 App 的照片路徑會轉到官網照片", photo.status === 302 && photo.headers.get("location") === withPhoto.photoUrl);
 
 const email = `smoke-${Date.now()}@example.com`;
 const password = "smoke-pass-123";
@@ -109,9 +127,6 @@ if (meta.data.lineLogin === "mock") {
   check("line/callback：使用者取消會帶錯誤導回", (cancelled.headers.get("location") ?? "").includes("#error="));
 
   const lineToken = ex.data.token;
-  const lineJoin = await post("/sessions/s2/join", { contact: "LINE: line_user" }, lineToken);
-  check("join：LINE 登入的帳號可以報名", lineJoin.status === 200, JSON.stringify(lineJoin.data));
-
   const lineEmail = `line-${Date.now()}@example.com`;
   check("credentials：未登入回 401", (await post("/auth/credentials", { email: lineEmail, password })).status === 401);
   check("credentials：密碼太短回 400", (await post("/auth/credentials", { email: lineEmail, password: "short" }, lineToken)).status === 400);
@@ -135,12 +150,10 @@ if (meta.data.lineLogin === "mock") {
   check("line 綁定：LINE 已綁在其他帳號時回報錯誤", other.params.get("error")?.includes("已經綁定"), other.loc);
 }
 
-check("join：未登入回 401", (await post("/sessions/s1/join", { name: "X", contact: "LINE: x" })).status === 401);
-const badJoin = await post("/sessions/s1/join", { name: "", contact: "" }, token);
-check("join：缺少聯絡方式回 400", badJoin.status === 400);
-
-const join = await post("/sessions/s1/join", { contact: "LINE: app_smoke", deviceId: "smoke-device", note: "自動化測試" }, token);
-check("join：報名成功並建立 CRM 名單", join.status === 200 && join.data.registration.status === "confirmed" && join.data.registration.id, JSON.stringify(join.data));
+// 報名在官網進行：舊版 App 的表單必須得到「尚未送出」，不能顯示成功
+const join = await post(`/sessions/${list[0].id}/join`, { contact: "LINE: app_smoke" }, token);
+check("join：不建立假的報名，回 409 並指向官網", join.status === 409 && !join.data.registration && join.data.error.includes("尚未送出") && join.data.bookingUrl.endsWith(`/book/${list[0].id}`), JSON.stringify(join.data));
+check("join：不存在的揪團回 404", (await post("/sessions/s1/join", {}, token)).status === 404);
 
 // ── 刪除帳號與公開的法律頁面 ──
 const del = (token, body) =>
@@ -176,19 +189,23 @@ for (const path of ["/privacy", "/terms", "/account-deletion"]) {
   check(`法律頁面可公開讀取：${path}`, page.status === 200 && (await page.text()).includes("CrewPlay"));
 }
 
-const assistant = await post("/assistant", { text: "我住板橋，週三晚上想找中階羽球局，預算 200 元以內" });
-check("assistant：回傳推薦球局", assistant.status === 200 && assistant.data.recommendations[0]?.id === "s1" && assistant.data.reply.length > 0, JSON.stringify(assistant.data).slice(0, 300));
+const known = new Map(list.map((s) => [s.id, s.venue]));
+const real = (r) => r.data.recommendations.every((x) => known.get(x.id) === x.title);
+const assistant = await post("/assistant", { text: "高雄週三晚上想找中階羽球，預算 250 元以內" });
+check("assistant：推薦的都是真實揪團", assistant.status === 200 && assistant.data.recommendations.length > 0 && real(assistant), JSON.stringify(assistant.data).slice(0, 300));
+const followUp = await post("/assistant", { text: "第一個多少錢？", history: ["高雄週三晚上想找中階羽球，預算 250 元以內"] });
+check("assistant：只帶歷史訊息也能回答第一個", followUp.data.recommendations[0]?.id === assistant.data.recommendations[0].id, JSON.stringify(followUp.data).slice(0, 300));
+const none = await post("/assistant", { text: "台東羽球" });
+check("assistant：沒有符合時說明並列出最接近的真實揪團", none.data.reply.includes("沒有符合") && none.data.recommendations.length > 0 && real(none));
+const cancel = await post("/assistant", { text: "怎麼取消報名" });
+check("assistant：取消規則", cancel.data.reply.includes("20 分") && cancel.data.link.url.endsWith("/my/bookings"));
+check("assistant：沒有設定金鑰時使用規則版", assistant.data.engine === "rules" || Boolean(process.env.ASSISTANT_LLM_API_KEY));
 
 const turn1 = await post("/assistant", { text: "想找桌球", defaults: { city: "台北市" } });
-check("assistant：偏好不足時追問", turn1.status === 200 && turn1.data.recommendations.length > 0 && turn1.data.nextQuestion, JSON.stringify(turn1.data).slice(0, 300));
+check("assistant：偏好的縣市沒有時照實說明", turn1.status === 200 && turn1.data.recommendations.length > 0 && real(turn1), JSON.stringify(turn1.data).slice(0, 300));
 
 const b2b = await post("/assistant", { text: "我是羽球團主，常常缺人" });
-check("assistant：非球友的問題不導向後台，改回到找球局", !b2b.data.webUrl && b2b.data.recommendations.length === 0 && b2b.data.quickReplies.includes("羽球"), JSON.stringify(b2b.data));
-check("sessions：部分球局帶有照片路徑", all.data.sessions.some((s) => s.photo === "/venues/court.png") && all.data.sessions.some((s) => s.photo === null));
-for (const path of ["/venues/court.png", "/venues/club-logo.png", "/venues/flyer.png"]) {
-  const img = await fetch(`${base}${path}`);
-  check(`照片可公開讀取：${path}`, img.status === 200 && img.headers.get("content-type")?.startsWith("image/"));
-}
+check("assistant：非球友的問題不導向後台，改回到找揪團", !b2b.data.webUrl && b2b.data.recommendations.length === 0 && b2b.data.quickReplies.includes("羽球"), JSON.stringify(b2b.data));
 
 const noSport = await post("/assistant", { text: "想找人一起打球" });
 check("assistant：未提運動時追問運動", noSport.data.quickReplies.includes("羽球"));

@@ -9,7 +9,7 @@ CrewPlay 內部行銷營運輔助系統 (MVP)，協助 FB/IG 社群行銷、轉�
 | **M1** | AAR 社群行銷 & CRM 看板（CRUD + 拖曳 Kanban + AAR 關聯） | ✅ |
 | **M2** | B2B Demo 沙盒 + ROI 計算機（依運動類型動態資料） | ✅ |
 | **M3** | 線下 QR Code 追蹤 + UTM 參數 + PNG 下載 | ✅ |
-| **Mobile** | 球友手機 App（Expo），見 [`mobile/README.md`](mobile/README.md)；報名會寫入名單漏斗 | ✅ |
+| **Mobile** | 球友手機 App（Expo），見 [`mobile/README.md`](mobile/README.md)；揪團來自 CrewPlay 官網，報名也在官網完成 | ✅ |
 | **Auth** | Supabase Email 登入（設定 Supabase 後自動啟用） | ✅ |
 
 ## Supabase 連線後必做
@@ -132,6 +132,30 @@ npm run dev
 
 - 深藍 `#163356` · 天藍 `#00aeef`
 - Logo：`public/brand/logo.png`
+
+## 官網揪團資料（手機 App 用）
+
+App 的揪團列表、詳情與 AI 助理都讀官網的公開資料，不再使用示範球局（後台的 AI 獲客示範仍使用示範資料）。
+
+- 來源是 `GET https://crewplay.tw/api/teams`，只由伺服器呼叫。程式在 `src/lib/crewplay/`，`TeamSource` 是唯一的資料來源介面，之後若能直接讀官網資料庫，只要換掉 `source.ts`。
+- 記憶體快取 10 分鐘。每次成功讀取會保存一份「最後一次正常的清單」：Netlify 上存在 Netlify Blobs（store `crewplay-teams`），本機存在 `.data/crewplay-teams.json`。官網讀不到時使用這一份；完全沒有資料時 API 回 503，不會改用示範資料。
+- 若官網突然只回傳不到六成的揪團，會先沿用舊清單，持續一小時才接受。
+- 官網的「下一場次」只在開啟詳情時讀取該團頁面（快取 10 分鐘）。讀不到就不顯示，不會自行推算。
+- 不需要 migration、首次匯入或排程。
+- `npm run crewplay:report` 會列出各運動與縣市的數量、重複與看起來過期或矛盾的揪團；加上 `-- --pages` 會逐頁比對官網的下一場次（約 5 分鐘）。
+
+### AI 助理
+
+預設是規則版，不需要任何金鑰。設定 `ASSISTANT_LLM_API_KEY`（OpenAI）後，已登入的使用者會由模型改寫回答；模型只能從我們查到的揪團中選，任何錯誤、逾時或寫出資料裡沒有的數字，都會改用規則版的回答。姓名、Email、電話與帳號不會送出。每人每分鐘 8 次、每天 100 次；這個限制存在記憶體，多台伺服器不會合併計算，所以請另外在 OpenAI 後台設定每月用量上限。
+
+啟用後要重新部署，隱私權政策頁才會顯示 OpenAI 的說明。
+
+## 測試
+
+```bash
+npm test                 # 解析、快取與 AI 助理
+npm run mobile:smoke     # 手機 API（需先 npm run dev，會讀取官網的公開資料）
+```
 
 ## 部署到 Netlify
 

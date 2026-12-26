@@ -28,7 +28,7 @@ export default function AccountDeletionPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>會刪除：帳號、暱稱、Email 與密碼、LINE 綁定、運動偏好。</li>
           <li>
-            可能保留：你過去報名球局時，已提供給主揪或場館的姓名、聯絡方式與備註（球局的聯絡紀錄）。如需一併刪除，請聯絡我們。
+            可能保留：你過去用舊版 App 報名時填寫的姓名、聯絡方式與備註。你在 CrewPlay 官網（crewplay.tw）建立的帳號與報名由官網保存，不會隨 App 帳號刪除。如需一併刪除，請聯絡我們。
           </li>
         </ul>
         <p className="mt-2">
