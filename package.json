@@ -11,10 +11,13 @@
     "ai:smoke": "node scripts/ai-acquisition-smoke.mjs",
     "fb:smoke": "node scripts/fb-demo-smoke.mjs",
     "mobile:smoke": "node scripts/mobile-api-smoke.mjs",
+    "crewplay:report": "tsx scripts/crewplay-report.ts",
+    "test": "node --import tsx --test tests/*.test.ts",
     "build:app": "node scripts/build-app-preview.mjs",
     "build:preview": "node scripts/build-app-preview.mjs && next build"
   },
   "dependencies": {
+    "@netlify/blobs": "^10.7.13",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.108.2",
     "clsx": "^2.1.1",
@@ -36,6 +39,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.9",
     "tailwindcss": "^4",
+    "tsx": "^4.23.16",
     "typescript": "^5"
   }
 }

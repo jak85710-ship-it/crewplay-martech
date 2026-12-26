@@ -13,7 +13,6 @@ import type { Account, AuthResult, Registration, UserProfile } from "@/lib/types
 const STORAGE_KEY = "crewplay.app.v1";
 
 interface Persisted {
-  deviceId: string;
   token: string | null;
   account: Account | null;
   profile: UserProfile | null;
@@ -27,16 +26,11 @@ interface AppStateValue extends Persisted {
   updateAccount: (account: Account) => void;
   signOut: () => void;
   saveProfile: (profile: UserProfile) => void;
-  addRegistration: (registration: Registration) => void;
   setApiUrl: (url: string) => void;
   reset: () => void;
 }
 
-const newDeviceId = () =>
-  `dev-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-
 const initial = (): Persisted => ({
-  deviceId: newDeviceId(),
   token: null,
   account: null,
   profile: null,
@@ -72,7 +66,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(() => {
     setAuthToken(null);
-    setState((s) => ({ ...initial(), deviceId: s.deviceId, apiUrl: s.apiUrl }));
+    setState((s) => ({ ...initial(), apiUrl: s.apiUrl }));
   }, []);
 
   const updateAccount = useCallback((account: Account) => setState((s) => ({ ...s, account })), []);
@@ -116,17 +110,6 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     setState((s) => ({ ...s, profile }));
     api.saveProfile(profile).catch(() => undefined);
   }, []);
-  const addRegistration = useCallback(
-    (registration: Registration) =>
-      setState((s) => ({
-        ...s,
-        registrations: [
-          registration,
-          ...s.registrations.filter((r) => r.session.id !== registration.session.id),
-        ],
-      })),
-    []
-  );
   const setApiUrl = useCallback((url: string) => {
     setApiBaseUrl(url);
     setState((s) => ({ ...s, apiUrl: url.trim().replace(/\/+$/, "") || DEFAULT_API_URL }));
@@ -134,12 +117,12 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const reset = useCallback(() => {
     setApiBaseUrl(DEFAULT_API_URL);
     setAuthToken(null);
-    setState({ ...initial(), deviceId: state.deviceId });
-  }, [state.deviceId]);
+    setState(initial());
+  }, []);
 
   const value = useMemo(
-    () => ({ ...state, ready, signIn, updateAccount, signOut, saveProfile, addRegistration, setApiUrl, reset }),
-    [state, ready, signIn, updateAccount, signOut, saveProfile, addRegistration, setApiUrl, reset]
+    () => ({ ...state, ready, signIn, updateAccount, signOut, saveProfile, setApiUrl, reset }),
+    [state, ready, signIn, updateAccount, signOut, saveProfile, setApiUrl, reset]
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
