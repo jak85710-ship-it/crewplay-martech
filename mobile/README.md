@@ -6,11 +6,11 @@
 
 | 畫面 | 說明 |
 |---|---|
-| 首次設定 | 暱稱、聯絡方式、運動、地區、程度、方便的日子與時段、預算。之後可在「我的」重新編輯。 |
-| 探索球局 | 依偏好排序並顯示匹配分數，可依運動、星期、關鍵字篩選，下拉重新整理。 |
-| 球局詳情 | 時間、地點、費用、名額與推薦理由，直接報名。 |
-| AI 助理 | 用一句話描述需求，助理追問缺少的條件並推薦球局；團主與場館會導向網頁版。 |
-| 我的球局 | 已報名的球局。 |
+| 首次設定 | 暱稱、運動、地區、程度、方便的日子與時段、預算。之後可在「我的」重新編輯。 |
+| 探索球局 | CrewPlay 官網所有公開的揪團。依偏好排序，可依運動、地區、星期、時段與文字篩選，捲到底自動載入更多，下拉重新整理。 |
+| 球局詳情 | 時間、程度、費用、地址（可開 Google 地圖）、官網的下一場次、需要留意的矛盾與團主原文。「前往官網預約」會在 App 內的瀏覽器開啟官網。 |
+| AI 助理 | 用一句話找球局、逐句修改條件、詢問某一團的細節，或問怎麼報名與取消。推薦卡片會開啟球局詳情。 |
+| 我的球局 | 開啟官網的「我的報名」。舊版 App 留在手機裡的紀錄仍可查看，會標示為舊紀錄。 |
 | 我的 | 偏好、登入方式（Email、LINE）、LINE 客服連結、登出。開發版另外有伺服器連線測試。 |
 
 ## 與網頁版的串接
@@ -20,10 +20,10 @@ App 只呼叫網頁版的 `/api/mobile/v1/*`（程式在上層的 `src/app/api/m
 | 端點 | 用途 |
 |---|---|
 | `GET /meta` | 網頁版與 LINE 連結、選項、版本資訊 |
-| `GET /sessions` | 球局列表，支援 `sport`、`city`、`day`、`q`，以及 `pSport`、`pCity`、`pLevel`、`pDays`、`pSlots`、`pBudget` 偏好排序 |
-| `GET /sessions/:id` | 球局詳情 |
-| `POST /sessions/:id/join` | 報名。**會在網頁版後台「名單漏斗」建立一筆來源為「其他」的名單**，備註以「[App 報名]」開頭 |
-| `POST /assistant` | AI 助理（與網頁版 AI 獲客相同的偏好抽取與推薦邏輯） |
+| `GET /sessions` | 球局列表，支援 `sport`、`city`、`day`、`slot`、`q`、`limit`、`offset`，以及 `pSport`、`pCity`、`pLevel`、`pDays`、`pSlots`、`pBudget` 偏好排序 |
+| `GET /sessions/:id` | 球局詳情，含官網的下一場次與預約網址 |
+| `POST /sessions/:id/join` | 只為舊版 App 保留。不會建立報名，固定回 409 並附上官網預約網址 |
+| `POST /assistant` | AI 助理，只會推薦官網現有的揪團。選填的模型設定見上層 `README.md` |
 
 這些端點是公開的（App 使用者不是後台管理員），已加入格式驗證與簡易頻率限制。
 
@@ -60,10 +60,10 @@ npx expo start
 
 ## 帳號與登入
 
-App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設定運動偏好。偏好會存在帳號上，換裝置登入會自動帶回；報名時會把帳號 Email 寫進後台名單備註。
+App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設定運動偏好。偏好會存在帳號上，換裝置登入會自動帶回。App 帳號和官網帳號是分開的，預約時要在官網另外登入。
 
 - 這是球友專用的帳號，**不使用 Supabase Auth**。後台登入用的是 Supabase Auth，若把球友也放進去，球友就能登入後台，所以兩者刻意分開。
-- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）、`/auth/credentials`（LINE 帳號補上 Email 登入）、`/auth/line/start`／`/auth/line/callback`／`/auth/line/exchange`（LINE 登入與綁定）。報名 `POST /sessions/:id/join` 需帶 `Authorization: Bearer <token>`。
+- API：`POST /api/mobile/v1/auth/register`、`/auth/login`、`GET`／`PUT /auth/me`（取得帳號與儲存偏好）、`/auth/credentials`（LINE 帳號補上 Email 登入）、`/auth/line/start`／`/auth/line/callback`／`/auth/line/exchange`（LINE 登入與綁定）。
 - 密碼用 scrypt 雜湊；登入憑證是 HMAC 簽章的 token，30 天有效。登入與註冊有頻率限制。
 - 本機開發不用設定任何東西，帳號存在 `.data/app-users.json`（已被 git 忽略）。
 - 部署到 Netlify 等無伺服器環境需要三項設定：
@@ -100,7 +100,7 @@ App 需要先登入才能使用：Email 加密碼註冊或登入，登入後設�
 
 ```bash
 # 後端 API（需先 npm run dev）
-npm run mobile:smoke     # 在專案根目錄；會建立一筆測試名單
+npm run mobile:smoke     # 在專案根目錄；會讀取官網的公開資料
 
 # App
 cd mobile
@@ -110,19 +110,22 @@ npx expo export --platform web   # 確認可以打包
 
 **正式版不會顯示「伺服器連線」**，也不會使用本機存下的自訂位址，一律用打包時的 `EXPO_PUBLIC_API_URL`（網頁版為同網域）。
 
-## 球局照片
+## 球局資料與照片
 
-球局卡片與詳情頁會顯示照片。照片放在網頁專案的 `public/venues/`，對應關係在 `src/lib/mobile/sessions.ts` 的 `SESSION_PHOTOS`（球局 id 對應圖片路徑），API 回傳的 `photo` 欄位是路徑，App 會接上伺服器位址顯示。沒有照片的球局不顯示圖片區塊。目前三張是從螢幕截圖裁出來的示意圖，正式上線請換成場館提供的原圖。
+球局來自 CrewPlay 官網的公開資料，由伺服器讀取與快取，做法見上層 `README.md` 的「官網揪團資料」。
+
+- 官網沒寫的星期、時間、程度或費用會顯示「未標示」，不會推測。
+- 下一場次與報名人數只顯示官網團頁上的內容。讀不到時會直接說明。
+- 照片直接從官網載入。沒有自己的照片，或照片載入失敗時，顯示運動名稱的底圖。
 
 ## 目前限制
 
-- 球局為示範資料（`src/lib/ai-acquisition/mock-data.ts`），尚未接真實球局庫存；報名只會建立後台名單，不會扣名額。
-- 帳號與偏好會同步到伺服器，但「我的球局」仍只存在手機本機，換裝置不會帶過去。目前沒有忘記密碼、Email 驗證與刪除帳號功能，也只支援 LINE 一種第三方登入。
-- 不支援在 App 內取消報名，也沒有推播通知。
-- 在 Netlify 這類無伺服器環境，後台名單需要設定 Supabase 才能保存。
+- App 看不到使用者在官網的報名，所以不會顯示「已報名」。
+- 帳號與偏好會同步到伺服器。目前沒有忘記密碼與 Email 驗證功能。
+- 取消報名要到官網操作，App 也沒有推播通知。
 
 ## 上架前還需要
 
 - 準備正式圖示與啟動畫面，確認 `app.json` 的 `tw.crewplay.app` 套件名稱。
 - 用 EAS Build 建立 iOS 與 Android 版本（`npx eas-cli@latest build`），並填寫正式的 `EXPO_PUBLIC_API_URL`（需為 https）。
-- 補上忘記密碼與 Email 驗證、真實球局資料與取消報名，再收緊公開端點的 CORS（環境變數 `MOBILE_CORS_ORIGIN`）。
+- 補上忘記密碼與 Email 驗證，再收緊公開端點的 CORS（環境變數 `MOBILE_CORS_ORIGIN`）。

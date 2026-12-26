@@ -21,6 +21,9 @@ App 本身已備好上架所需的設定（圖示、啟動畫面、版本號、E
 - `LINE_LOGIN_CHANNEL_ID`、`LINE_LOGIN_CHANNEL_SECRET`：若要開放 LINE 登入（設定步驟見 `README.md`）。
 - `NEXT_PUBLIC_CREWPLAY_SUPPORT_EMAIL`：客服信箱，會顯示在隱私權政策、服務條款與刪除帳號頁。
 - `NEXT_PUBLIC_LINE_OA_URL`：LINE 官方帳號連結（選填）。
+- `ASSISTANT_LLM_API_KEY`：AI 助理使用 OpenAI 模型時才需要（選填）。沒有設定時使用規則版。
+
+官網揪團資料不需要 migration、首次匯入或排程。**伺服器要先更新到讀取官網資料的版本，再發布這一版 App**，新版 App 用到舊伺服器沒有的欄位。部署後先確認 `https://<正式網域>/api/mobile/v1/sessions?limit=1` 的 `total` 接近官網的揪團數，且 `stale` 為 `false`。
 
 ## 3. 打包與送審
 
@@ -72,32 +75,33 @@ eas submit --platform android --profile production
 
 ### 副標題（App Store，30 字內）
 
-找球局、直接約，羽球桌球籃球匹克球
+找羽球、匹克球、排球、桌球揪團
 
 ### 簡短說明（Google Play，80 字內）
 
-快速找到附近的羽球、桌球、籃球、匹克球球局，線上直接預約。
+快速找到附近的羽球、匹克球、排球、桌球球局，並前往 CrewPlay 官網預約。
 
 ### 完整說明
 
 CrewPlay 讓你用幾個簡單的偏好，找到適合你的運動球局。
 
 - 選擇運動、地區、程度與方便的時段，馬上看到適合的球局
-- 球局頁面清楚列出時間、場地、費用與剩餘名額
-- 一鍵報名，主揪會用你留的聯絡方式與你確認
-- AI 助理用對話幫你挑選球局
+- 球局頁面清楚列出時間、場地、費用與團主的介紹
+- 一鍵前往 CrewPlay 官網預約（需要官網的 LINE 或 Email 登入）
+- AI 助理用對話幫你挑選球局，也能回答報名與取消的問題
 - 支援 Apple、LINE 或 Email 登入
 
-支援羽球、桌球、籃球與匹克球。
+目前以羽球最多，也有匹克球、排球、桌球等球局。
 
 ### Google Play 資料安全（依目前功能填寫）
 
 | 資料類型 | 是否蒐集 | 用途 | 是否分享 |
 | --- | --- | --- | --- |
-| 姓名（暱稱） | 是 | 帳號管理、App 功能 | 是，報名時提供給主揪 |
+| 姓名（暱稱） | 是 | 帳號管理、App 功能 | 否 |
 | Email | 是 | 帳號管理 | 否 |
-| 使用者 ID（Apple / LINE 識別碼、裝置編號） | 是 | 帳號管理、防止濫用 | 否 |
-| 電話或其他聯絡方式 | 是（使用者自行填寫） | App 功能 | 是，報名時提供給主揪 |
+| 使用者 ID（Apple / LINE 識別碼） | 是 | 帳號管理 | 否 |
+| 電話或其他聯絡方式 | 否（報名在官網進行） | | |
+| 與 AI 助理的對話 | 是，不保存 | App 功能 | 只有設定 `ASSISTANT_LLM_API_KEY` 時會傳給 OpenAI 處理，送出前移除姓名與聯絡方式 |
 | 精確或大概位置 | 否 | | |
 | 付款資訊 | 否 | | |
 
@@ -107,7 +111,7 @@ CrewPlay 讓你用幾個簡單的偏好，找到適合你的運動球局。
 
 ### App Store 隱私權「營養標籤」
 
-蒐集並與使用者連結：聯絡資訊（姓名、Email、其他聯絡方式）、識別碼（使用者 ID、裝置 ID），用途皆為 App 功能。不用於追蹤。
+蒐集並與使用者連結：聯絡資訊（姓名、Email）、識別碼（使用者 ID），用途皆為 App 功能。不用於追蹤。若設定了 `ASSISTANT_LLM_API_KEY`，請再依 Apple 的說明確認 AI 助理的對話內容要如何申報。
 
 ## 6. 截圖需求
 
@@ -117,4 +121,4 @@ CrewPlay 讓你用幾個簡單的偏好，找到適合你的運動球局。
 
 ## 7. 圖示素材
 
-目前的圖示、啟動畫面是用網站上的 CrewPlay 標誌放大產生，原始檔解析度偏低（約 200 像素寬），邊緣會稍微模糊。建議提供向量檔（SVG / AI）或 1024 像素以上的標誌，更新 `assets/icon.png`、`android-icon-foreground.png`、`android-icon-monochrome.png`、`splash-icon.png`。照片 `public/venues/*.png` 也是從截圖裁切的，建議換成原圖。
+目前的圖示、啟動畫面是用網站上的 CrewPlay 標誌放大產生，原始檔解析度偏低（約 200 像素寬），邊緣會稍微模糊。建議提供向量檔（SVG / AI）或 1024 像素以上的標誌，更新 `assets/icon.png`、`android-icon-foreground.png`、`android-icon-monochrome.png`、`splash-icon.png`。
