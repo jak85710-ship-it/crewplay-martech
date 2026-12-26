@@ -57,16 +57,20 @@ const RETRY_DELAYS_MS = [500, 1500];
 /** No new attempt starts after this long, so a server that never answers is tried twice, not three times. */
 const RETRY_WINDOW_MS = 15_000;
 
+/** Matched against the phone's own error sentence, which iOS translates, so both English and Chinese are listed. */
+const NETWORK_ERROR_CODES: [string, RegExp][] = [
+  ["connection-lost", /connection was lost|connection abort|connection reset|unexpected end of stream|連線中斷|连接已中断/i],
+  ["timeout", /timed? ?out|逾時|超时/i],
+  ["offline", /offline|network is unreachable|連線已斷開|互聯網已斷線|已断开/i],
+  ["dns", /hostname|resolve host|dns|主機名稱|主机名/i],
+  ["unreachable", /could not connect|failed to connect|refused|無法連接伺服器|无法连接服务器/i],
+  ["tls", /ssl|tls|secure connection|certificate|憑證|證書|证书/i],
+];
+
 /** The platform only gives us a sentence, so turn it into a short code the user can report. */
 function networkErrorCode(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
-  if (/connection was lost|connection abort|connection reset|unexpected end of stream/i.test(text)) return "connection-lost";
-  if (/timed? ?out/i.test(text)) return "timeout";
-  if (/offline|network is unreachable/i.test(text)) return "offline";
-  if (/hostname|resolve host/i.test(text)) return "dns";
-  if (/could not connect|failed to connect|refused/i.test(text)) return "unreachable";
-  if (/ssl|tls|secure connection|certificate/i.test(text)) return "tls";
-  return "network";
+  return NETWORK_ERROR_CODES.find(([, pattern]) => pattern.test(text))?.[0] ?? "network";
 }
 
 function networkError(cause: unknown, timedOut: boolean): ApiError {
