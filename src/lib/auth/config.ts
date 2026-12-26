@@ -10,6 +10,11 @@ export function isAuthRequired(): boolean {
   return isSupabaseConfigured();
 }
 
+/** Staff are marked in Supabase Auth app_metadata, which users cannot edit. The database checks the same role. */
+export function isStaff(user: { app_metadata?: Record<string, unknown> } | null): boolean {
+  return user?.app_metadata?.role === "staff";
+}
+
 export function isPublicPath(pathname: string): boolean {
   if (pathname === "/login") return true;
   if (pathname.startsWith("/api/qr/")) return true;

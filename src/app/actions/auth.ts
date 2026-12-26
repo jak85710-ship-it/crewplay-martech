@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { isAuthRequired } from "@/lib/auth/config";
+import { isAuthRequired, isStaff } from "@/lib/auth/config";
 
 export async function signIn(formData: FormData) {
   if (!isAuthRequired()) {
@@ -17,10 +17,15 @@ export async function signIn(formData: FormData) {
   const supabase = await createClient();
   if (!supabase) throw new Error("Supabase unavailable");
 
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
   if (error) {
     return { error: error.message };
+  }
+
+  if (!isStaff(data.user)) {
+    await supabase.auth.signOut();
+    return { error: "這個帳號沒有後台權限，請聯絡管理員" };
   }
 
   revalidatePath("/", "layout");

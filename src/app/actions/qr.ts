@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isSupabaseConfigured } from "@/lib/supabase/client";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { newId, readLocalStore, writeLocalStore } from "@/lib/data/local-store";
 
 function generateCode(): string {
@@ -90,8 +91,11 @@ export async function recordQrScan(
     process.env.NEXT_PUBLIC_LINE_OA_URL ?? "https://line.me/R/ti/p/@crewplay";
 
   if (isSupabaseConfigured()) {
-    const supabase = await createClient();
-    if (!supabase) return null;
+    const supabase = createServiceClient();
+    if (!supabase) {
+      console.error("QR scan failed: SUPABASE_SERVICE_ROLE_KEY is not set");
+      return null;
+    }
 
     const { data: qr } = await supabase
       .from("qr_codes")

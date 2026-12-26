@@ -20,8 +20,15 @@ CrewPlay 內部行銷營運輔助系統 (MVP)，協助 FB/IG 社群行銷、轉�
    - `003_module3_qr.sql`
    - `004_demo_sport_auth.sql`
    - `005_app_settings.sql` ← 提醒門檻、週報推送紀錄持久化
+   - `006`～`009`：App 帳號，見 [`mobile/README.md`](mobile/README.md)
+   - `010_staff_only_access.sql` ← 後台資料只開放給管理員，請先完成第 2 步再執行
 
-2. **建立管理員**：Authentication → Users → Add user
+2. **建立管理員**（後台權限）：Authentication → Users → Add user，再到 SQL Editor 把該帳號設為管理員，之後要重新登入：
+   ```sql
+   UPDATE auth.users SET raw_app_meta_data = coalesce(raw_app_meta_data, '{}') || '{"role":"staff"}'
+   WHERE email = '管理員的 Email';
+   ```
+   沒有 `staff` 角色的帳號無法進入後台，也讀不到資料。另外請到 Authentication → Sign In / Providers 關閉「Allow new users to sign up」。
 
 3. **設定 Auth URL**：Authentication → URL Configuration
    - Site URL：你的 Netlify 網域（例如 `https://crewplay-martech.netlify.app`）
@@ -31,6 +38,7 @@ CrewPlay 內部行銷營運輔助系統 (MVP)，協助 FB/IG 社群行銷、轉�
    ```
    NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
+   SUPABASE_SERVICE_ROLE_KEY=eyJ...   # 只放伺服器；公開的 Demo 頁、QR 追蹤與 App 帳號需要
    ```
 
 5. 首頁會顯示 **Supabase 已連線** 綠色提示即代表成功。
@@ -50,8 +58,8 @@ npm run dev
 ## Supabase 設定
 
 1. 建立 Supabase 專案
-2. 依序執行 migrations（001 → 004）
-3. Authentication → Users 建立管理員帳號
+2. 依序執行 migrations（001 → 010）
+3. Authentication → Users 建立管理員帳號，並設為 `staff`（見上方「建立管理員」）
 4. 填入 `.env.local`
 
 ## 路由
@@ -185,7 +193,7 @@ npx netlify-cli deploy --prod --build
    - `NEXT_PUBLIC_CREWPLAY_SITE_URL`
    - `NEXT_PUBLIC_LINE_OA_URL`
    - `LINE_NOTIFY_TOKEN`（選填，週報推送）
-5. Deploy 完成後，在 Supabase 執行 migrations（001 → 004）
+5. Deploy 完成後，在 Supabase 執行 migrations（001 → 010）
 6. Supabase → Authentication → URL Configuration → 加入 Netlify 網域（`https://你的站名.netlify.app`）
 
 **重要：** Netlify 為 serverless 環境，**必須使用 Supabase** 才能持久化 CRM / AAR / QR 資料。本地 `.data/store.json` 在 Netlify 上無法保留。

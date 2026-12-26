@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { isAuthRequired, isPublicPath } from "@/lib/auth/config";
+import { isAuthRequired, isPublicPath, isStaff } from "@/lib/auth/config";
 
 export async function middleware(request: NextRequest) {
   if (!isAuthRequired()) {
@@ -35,14 +35,16 @@ export async function middleware(request: NextRequest) {
 
   const pathname = request.nextUrl.pathname;
 
-  if (!user && !isPublicPath(pathname)) {
+  const staff = isStaff(user);
+
+  if (!staff && !isPublicPath(pathname)) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (user && pathname === "/login") {
+  if (staff && pathname === "/login") {
     const redirect = request.nextUrl.searchParams.get("redirect") || "/";
     return NextResponse.redirect(new URL(redirect, request.url));
   }
