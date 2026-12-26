@@ -44,4 +44,6 @@ const fileStore: SnapshotStore = {
 };
 
 export const defaultSnapshotStore = (): SnapshotStore =>
-  process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT || process.env.AWS_LAMBDA_FUNCTION_NAME ? blobStore : fileStore;
+  process.env.NETLIFY || process.env.NETLIFY_BLOBS_CONTEXT || process.env.AWS_LAMBDA_FUNCTION_NAME || "netlifyBlobsContext" in globalThis
+    ? blobStore
+    : fileStore;

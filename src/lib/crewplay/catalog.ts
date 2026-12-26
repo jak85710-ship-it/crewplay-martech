@@ -67,7 +67,8 @@ export function createCatalog({ source = crewplaySite, store = defaultSnapshotSt
       console.error("team snapshot read failed", err);
       return null;
     });
-    const known = stored && (!snapshot || stored.fetchedAt > snapshot.fetchedAt) ? stored : snapshot;
+    const usable = stored && Array.isArray(stored.rows) && stored.rows.length > 0 && Number.isFinite(stored.fetchedAt) ? stored : null;
+    const known = usable && (!snapshot || usable.fetchedAt > snapshot.fetchedAt) ? usable : snapshot;
     if (known && !known.shrunkSince && now() - known.fetchedAt < FRESH_MS) {
       checkedAt = known.fetchedAt;
       lastCheckFailed = false;
